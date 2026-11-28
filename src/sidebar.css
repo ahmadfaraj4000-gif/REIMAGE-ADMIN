@@ -47,14 +47,17 @@ body .topbar {background:white!important;box-shadow:none!important;border-color:
 .side-links { display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
 .admin-side .tab { flex-shrink: 0; }
 .side-control, .side-open { min-height: 44px; padding: 8px 14px; border: 1px solid #657385; border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.side-control { color: white; text-align: left; }
+.side-control { flex: none; color: white; text-align: left; }
 .side-logout { margin-top: auto; }
 .side-open { display: none; }
 .admin-shell.compact { grid-template-columns: 0 minmax(0,1fr); }
 .admin-shell.compact .admin-side { visibility: hidden; padding: 0; }
 .admin-shell.compact .side-open { display: inline-block; }
 #terminal-body > p + button, .orders-heading > p + button { margin-top: 20px; }
-@media(min-width:761px) { .admin-shell { zoom: 1.1; } }
+@media(min-width:761px) {
+  .admin-shell { --admin-scale: 1.1; zoom: var(--admin-scale); min-height: calc(100dvh / var(--admin-scale)); }
+  .admin-side { height: calc(100dvh / var(--admin-scale)); }
+}
 @media(max-width:760px) {
   .admin-shell .side-open { display: inline-block; }
   .admin-shell .admin-side { display: none; }
