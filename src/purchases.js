@@ -2,7 +2,7 @@ export async function renderPurchases(db) {
   const area = document.getElementById('contentArea');
   area.innerHTML = '<section class="table-card"><div class="table-head"><h2>Online purchases</h2></div><div class="detail-body" aria-live="polite">Loading purchases…</div></section>';
   const body = area.querySelector('.detail-body');
-  const {data, error} = await db.from('store_orders').select('*').order('created_at', {ascending:false});
+  const {data, error} = await db.from('store_orders').select('*,store_history(stage,note,changed_at)').order('created_at', {ascending:false});
   body.textContent = error?.message || (data.length ? '' : 'Paid purchases will appear here for approval.');
   for (const order of data || []) {
     const form = document.createElement('form');
@@ -48,6 +48,15 @@ export async function renderPurchases(db) {
       };
       form.append(listing,publish);
     }
+    const history=document.createElement('details');
+    const summary=document.createElement('summary');summary.textContent='Progress history';history.append(summary);
+    const events=[...(order.store_history||[])].sort((a,b)=>a.changed_at.localeCompare(b.changed_at));
+    for(const event of events){
+      const line=document.createElement('p');
+      line.textContent=[order.stages[event.stage-1],new Date(event.changed_at).toLocaleString(),event.note].filter(Boolean).join(' · ');
+      history.append(line);
+    }
+    form.append(history);
     body.append(form);
   }
 }
