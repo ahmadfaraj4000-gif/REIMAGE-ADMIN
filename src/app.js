@@ -1,6 +1,8 @@
 import { openProjects } from './contract-projects.js';
 import { renderTerminal, terminalCallback, clearTerminal } from './terminal.js';
 import './styles.css';
+import './sidebar.css';
+import { renderPurchases } from './purchases.js';
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 
@@ -16,7 +18,7 @@ let session = null;
 let requests = [];
 let requestMessages = {};
 let selectedId = null;
-let activeView = 'list';
+let activeView = new URLSearchParams(location.search).get('view') === 'purchases' ? 'purchases' : 'list';
 let filters = { search: '', service: 'all', status: 'all' };
 let calViewDate = new Date();
 let selectedCalDate = new Date().toISOString().slice(0,10);
@@ -137,8 +139,22 @@ async function handleLogin(e){
 async function renderAdmin(){
   app.innerHTML = `
     <div class="admin-shell ${['orders','products'].includes(activeView) ? 'terminal-workspace' : ''}">
+      <aside class="admin-side">        <nav class="side-links" id="sideLinks" aria-label="Admin sections">
+          <button class="tab ${activeView === 'purchases' ? 'active' : ''}" data-view="purchases" title="Online Purchases" aria-label="Online Purchases"><span aria-hidden="true" class="nav-symbol">◆</span><span class="nav-label">Online Purchases</span></button>
+          <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders" title="Orders" aria-label="Orders"><span aria-hidden="true" class="nav-symbol">▤</span><span class="nav-label">Orders</span></button>
+          <button class="tab ${activeView === 'products' ? 'active' : ''}" data-view="products" title="Products" aria-label="Products"><span aria-hidden="true" class="nav-symbol">▦</span><span class="nav-label">Products</span></button>
+          <button class="tab ${activeView === 'list' ? 'active' : ''}" data-view="list" title="List View" aria-label="List View"><span aria-hidden="true" class="nav-symbol">☷</span><span class="nav-label">List View</span></button>
+          <button class="tab ${activeView === 'calendar' ? 'active' : ''}" data-view="calendar" title="Calendar View" aria-label="Calendar View"><span aria-hidden="true" class="nav-symbol">▦</span><span class="nav-label">Calendar View</span></button>
+          <button class="tab ${activeView === 'messages' ? 'active' : ''}" data-view="messages" title="Messages" aria-label="Messages"><span aria-hidden="true" class="nav-symbol">✉</span><span class="nav-label">Messages</span></button>
+          <button class="tab ${activeView === 'sales' ? 'active' : ''}" data-view="sales" title="Sales Team" aria-label="Sales Team"><span aria-hidden="true" class="nav-symbol">♙</span><span class="nav-label">Sales Team</span></button>
+          <button class="tab ${activeView === 'crm' ? 'active' : ''}" data-view="crm" title="CRM Sender" aria-label="CRM Sender"><span aria-hidden="true" class="nav-symbol">⇢</span><span class="nav-label">CRM Sender</span></button>
+          <button class="tab ${activeView === 'video' ? 'active' : ''}" data-view="video" title="Video Send" aria-label="Video Send"><span aria-hidden="true" class="nav-symbol">▷</span><span class="nav-label">Video Send</span></button>
+          <button class="tab ${activeView === 'invoice' ? 'active' : ''}" data-view="invoice" title="Invoices" aria-label="Invoices"><span aria-hidden="true" class="nav-symbol">$</span><span class="nav-label">Invoices</span></button>
+          <button class="tab ${activeView === 'qr' ? 'active' : ''}" data-view="qr" title="QR Codes" aria-label="QR Codes"><span aria-hidden="true" class="nav-symbol">▦</span><span class="nav-label">QR Codes</span></button>
+          <button class="tab ${activeView === 'marketplace' ? 'active' : ''}" data-view="marketplace" title="Marketplace" aria-label="Marketplace"><span aria-hidden="true" class="nav-symbol">⌖</span><span class="nav-label">Marketplace</span></button>
+        </nav></aside>
       <header class="topbar">
-        <div class="brand">
+        <div class="brand"><button class="nav-toggle" id="navToggle" aria-controls="sideLinks" aria-label="Toggle navigation">☰</button>
           <img src="/logo.png" alt="RE IMAGE logo" onerror="this.style.display='none'">
           <span>Admin Portal</span>
         </div>
@@ -153,21 +169,9 @@ async function renderAdmin(){
       <main class="main">
         <div id="stats" ${['products','orders'].includes(activeView) ? 'hidden' : ''}></div>
 
-        <div class="tabs">
-          <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders">Orders</button>
-          <button class="tab ${activeView === 'products' ? 'active' : ''}" data-view="products">Products</button>
-          <button class="tab ${activeView === 'list' ? 'active' : ''}" data-view="list">List View</button>
-          <button class="tab ${activeView === 'calendar' ? 'active' : ''}" data-view="calendar">Calendar View</button>
-          <button class="tab ${activeView === 'messages' ? 'active' : ''}" data-view="messages">Messages</button>
-          <button class="tab ${activeView === 'sales' ? 'active' : ''}" data-view="sales">Sales Team</button>
-          <button class="tab ${activeView === 'crm' ? 'active' : ''}" data-view="crm">CRM Sender</button>
-          <button class="tab ${activeView === 'video' ? 'active' : ''}" data-view="video">Video Send</button>
-          <button class="tab ${activeView === 'invoice' ? 'active' : ''}" data-view="invoice">Invoices</button>
-          <button class="tab ${activeView === 'qr' ? 'active' : ''}" data-view="qr">QR Codes</button>
-          <button class="tab ${activeView === 'marketplace' ? 'active' : ''}" data-view="marketplace">Marketplace</button>
-        </div>
 
-        ${['orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
+
+        ${['purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
           <div class="toolbar">
             <input class="input" id="searchInput" placeholder="Search name, email, business, message..." value="${escapeAttr(filters.search)}">
             <select id="serviceFilter"></select>
@@ -180,7 +184,25 @@ async function renderAdmin(){
       </main>
     </div>`;
 
+  const shell = app.querySelector('.admin-shell');
+  const toggle = document.getElementById('navToggle');
+  const mobile = window.matchMedia('(max-width: 760px)');
+  function syncNav() {
+    const expanded = mobile.matches ? shell.classList.contains('drawer-open') : localStorage.getItem('admin-nav') !== 'compact';
+    shell.classList.toggle('compact', !mobile.matches && !expanded);
+    toggle.setAttribute('aria-expanded', String(expanded));
+  }
+  syncNav();
+  toggle.onclick = () => {
+    if (mobile.matches) shell.classList.toggle('drawer-open');
+    else localStorage.setItem('admin-nav', shell.classList.contains('compact') ? 'expanded' : 'compact');
+    syncNav();
+  };
+  shell.onkeydown = event => {
+    if(event.key === 'Escape' && shell.classList.contains('drawer-open')) { shell.classList.remove('drawer-open'); syncNav(); toggle.focus(); }
+  };
   bindTopEvents();
+  if (activeView === 'purchases') { await renderPurchases(supabase); return; }
   if(["orders","products"].includes(activeView)){ renderStats(); await renderTerminal(activeView, supabase); return; }
 
   if(activeView === 'invoice'){
@@ -219,6 +241,7 @@ async function renderAdmin(){
 function bindTopEvents(){
   document.getElementById('signOutBtn').addEventListener('click', () => { clearTerminal(); supabase.auth.signOut(); });
   document.getElementById('refreshBtn').addEventListener('click', () => {
+    if(activeView === 'purchases'){ renderPurchases(supabase); return; }
     if(['orders','products'].includes(activeView)){ renderTerminal(activeView, supabase); return; }
     if(activeView === 'invoice'){
       renderInvoiceView();

@@ -1,0 +1,53 @@
+export async function renderPurchases(db) {
+  const area = document.getElementById('contentArea');
+  area.innerHTML = '<section class="table-card"><div class="table-head"><h2>Online purchases</h2></div><div class="detail-body" aria-live="polite">Loading purchases…</div></section>';
+  const body = area.querySelector('.detail-body');
+  const {data, error} = await db.from('store_orders').select('*').order('created_at', {ascending:false});
+  body.textContent = error?.message || (data.length ? '' : 'Paid purchases will appear here for approval.');
+  for (const order of data || []) {
+    const form = document.createElement('form');
+    form.className = 'info-box';
+    form.innerHTML = '<h3></h3><p></p><p class="delivery"></p><ol class="purchase-progress"></ol><label>Project stage<select></select></label><label>Customer update<textarea maxlength="2000"></textarea></label><button class="btn btn-primary">Save progress</button><span role="status"></span>';
+    form.querySelector('h3').textContent = order.title;
+    form.querySelector('p').textContent = [order.buyer_name,order.email,order.business_name,order.subscription_status].filter(Boolean).join(' · ');
+    const address = order.shipping?.address;
+    if(address) form.querySelector('.delivery').textContent = Object.values(address).filter(Boolean).join(', ');
+    const select = form.querySelector('select');
+    order.stages.forEach((label,i) => {
+      const li = document.createElement('li'); li.textContent = label;
+      if (i+1 <= order.stage) li.className = 'done';
+      if (i+1 === order.stage) li.setAttribute('aria-current','step');
+      form.querySelector('ol').append(li);
+      if((order.stage > 1 || i < 2) && !(order.offer.startsWith('discover') && i===3 && order.stage<4)) select.add(new Option(label,String(i+1)));
+    });
+    select.value = String(order.stage);
+    const note = form.querySelector('textarea'); note.value = order.note;
+    if(order.stage === 1) { select.value = '2'; form.querySelector('button').textContent = 'Approve purchase'; }
+    form.onsubmit = async e => {
+      e.preventDefault();
+      form.querySelector('button').disabled = true;
+      const {error} = await db.rpc('store_update_progress',{order_id:order.id,previous_update:order.updated_at,next_stage:Number(select.value),customer_note:note.value});
+      if (error) { form.querySelector('[role=status]').textContent = error.message; form.querySelector('button').disabled = false; }
+      else if(body.isConnected) await renderPurchases(db);
+    };
+    if(order.offer.startsWith('discover') && order.stage>=2 && order.stage<4){
+      const details=document.createElement('p');
+      details.textContent=[order.listing_url,order.business_location,order.listing_description].filter(Boolean).join(' · ');
+      form.append(details);
+      const listing=document.createElement('select');listing.setAttribute('aria-label','Listing to feature');
+      listing.add(new Option('Create a listing from this purchase',''));
+      const matches=await db.from('marketplace_business_categories').select('business_id,marketplace_businesses(name,status)').eq('category_id',order.category_id);
+      for(const match of matches.data||[]) if(match.marketplace_businesses?.status==='published') listing.add(new Option(match.marketplace_businesses.name,match.business_id));
+      const publish=document.createElement('button');publish.type='button';publish.className='btn btn-primary';publish.textContent='Publish on Discover';
+      publish.onclick=async()=>{
+        publish.disabled=true;
+        const result=await db.rpc('store_prepare_listing',{order_key:order.id,business_key:listing.value||null});
+        if(result.error){ form.querySelector('[role=status]').textContent=result.error.message;publish.disabled=false;return; }
+
+        if(body.isConnected) await renderPurchases(db);
+      };
+      form.append(listing,publish);
+    }
+    body.append(form);
+  }
+}
