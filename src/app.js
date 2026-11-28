@@ -1,3 +1,4 @@
+import { renderSystemFeature } from './system-feature.js';
 import { openProjects } from './contract-projects.js';
 import { renderTerminal, terminalCallback, clearTerminal } from './terminal.js';
 import './styles.css';
@@ -3555,7 +3556,8 @@ function renderMarketplaceManager(){
             <span>${escapeHtml(item.name)}</span><small>${escapeHtml(item.location_label)} · ${escapeHtml(titleCase(item.status))}</small>
           </button>`).join('') || '<p class="muted marketplace-empty-list">No listings yet.</p>'}</div>
       </aside>
-      <div class="table-card marketplace-editor">${marketplaceBusinessForm(selected)}</div>
+      <div class="table-card marketplace-editor">${marketplaceBusinessForm(selected)}
+        ${selected.id ? '<div class="table-head"><h2>Included Discover placement</h2></div><div id="systemFeature"></div>' : ''}</div>
     </section>
     <section class="marketplace-admin-secondary">
       <div class="table-card">
@@ -3573,6 +3575,7 @@ function renderMarketplaceManager(){
     </section>`;
 
   bindMarketplaceEvents();
+  renderSystemFeature(document.getElementById("systemFeature"),supabase,selected.id);
 }
 
 function marketplaceBusinessForm(item){
