@@ -137,33 +137,38 @@ async function handleLogin(e){
   }
 }
 
+const mobileNavigation = window.matchMedia('(max-width: 760px)');
+
 async function renderAdmin(){
   app.innerHTML = `
     <div class="admin-shell ${['orders','products'].includes(activeView) ? 'terminal-workspace' : ''}">
-      <aside class="admin-side">        <nav class="side-links" id="sideLinks" aria-label="Admin sections">
-          <button class="tab ${activeView === 'purchases' ? 'active' : ''}" data-view="purchases" title="Online Purchases" aria-label="Online Purchases"><span aria-hidden="true" class="nav-symbol">◆</span><span class="nav-label">Online Purchases</span></button>
-          <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders" title="Orders" aria-label="Orders"><span aria-hidden="true" class="nav-symbol">▤</span><span class="nav-label">Orders</span></button>
-          <button class="tab ${activeView === 'products' ? 'active' : ''}" data-view="products" title="Products" aria-label="Products"><span aria-hidden="true" class="nav-symbol">▦</span><span class="nav-label">Products</span></button>
-          <button class="tab ${activeView === 'list' ? 'active' : ''}" data-view="list" title="List View" aria-label="List View"><span aria-hidden="true" class="nav-symbol">☷</span><span class="nav-label">List View</span></button>
-          <button class="tab ${activeView === 'calendar' ? 'active' : ''}" data-view="calendar" title="Calendar View" aria-label="Calendar View"><span aria-hidden="true" class="nav-symbol">▦</span><span class="nav-label">Calendar View</span></button>
-          <button class="tab ${activeView === 'messages' ? 'active' : ''}" data-view="messages" title="Messages" aria-label="Messages"><span aria-hidden="true" class="nav-symbol">✉</span><span class="nav-label">Messages</span></button>
-          <button class="tab ${activeView === 'sales' ? 'active' : ''}" data-view="sales" title="Sales Team" aria-label="Sales Team"><span aria-hidden="true" class="nav-symbol">♙</span><span class="nav-label">Sales Team</span></button>
-          <button class="tab ${activeView === 'crm' ? 'active' : ''}" data-view="crm" title="CRM Sender" aria-label="CRM Sender"><span aria-hidden="true" class="nav-symbol">⇢</span><span class="nav-label">CRM Sender</span></button>
-          <button class="tab ${activeView === 'video' ? 'active' : ''}" data-view="video" title="Video Send" aria-label="Video Send"><span aria-hidden="true" class="nav-symbol">▷</span><span class="nav-label">Video Send</span></button>
-          <button class="tab ${activeView === 'invoice' ? 'active' : ''}" data-view="invoice" title="Invoices" aria-label="Invoices"><span aria-hidden="true" class="nav-symbol">$</span><span class="nav-label">Invoices</span></button>
-          <button class="tab ${activeView === 'qr' ? 'active' : ''}" data-view="qr" title="QR Codes" aria-label="QR Codes"><span aria-hidden="true" class="nav-symbol">▦</span><span class="nav-label">QR Codes</span></button>
-          <button class="tab ${activeView === 'marketplace' ? 'active' : ''}" data-view="marketplace" title="Marketplace" aria-label="Marketplace"><span aria-hidden="true" class="nav-symbol">⌖</span><span class="nav-label">Marketplace</span></button>
-        </nav></aside>
+      <aside class="admin-side">
+        <div class="side-brand"><img src="/logo.png" alt="RE IMAGE"></div>
+        <button type="button" class="side-control" id="navToggle" aria-controls="sideLinks">Collapse</button>
+        <nav class="side-links" id="sideLinks" aria-label="Admin sections">
+          <button class="tab ${activeView === 'purchases' ? 'active' : ''}" data-view="purchases" title="Online Purchases" aria-label="Online Purchases"><span class="nav-label">Online Purchases</span></button>
+          <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders" title="Orders" aria-label="Orders"><span class="nav-label">Orders</span></button>
+          <button class="tab ${activeView === 'products' ? 'active' : ''}" data-view="products" title="Products" aria-label="Products"><span class="nav-label">Products</span></button>
+          <button class="tab ${activeView === 'list' ? 'active' : ''}" data-view="list" title="List View" aria-label="List View"><span class="nav-label">List View</span></button>
+          <button class="tab ${activeView === 'calendar' ? 'active' : ''}" data-view="calendar" title="Calendar View" aria-label="Calendar View"><span class="nav-label">Calendar View</span></button>
+          <button class="tab ${activeView === 'messages' ? 'active' : ''}" data-view="messages" title="Messages" aria-label="Messages"><span class="nav-label">Messages</span></button>
+          <button class="tab ${activeView === 'sales' ? 'active' : ''}" data-view="sales" title="Sales Team" aria-label="Sales Team"><span class="nav-label">Sales Team</span></button>
+          <button class="tab ${activeView === 'crm' ? 'active' : ''}" data-view="crm" title="CRM Sender" aria-label="CRM Sender"><span class="nav-label">CRM Sender</span></button>
+          <button class="tab ${activeView === 'video' ? 'active' : ''}" data-view="video" title="Video Send" aria-label="Video Send"><span class="nav-label">Video Send</span></button>
+          <button class="tab ${activeView === 'invoice' ? 'active' : ''}" data-view="invoice" title="Invoices" aria-label="Invoices"><span class="nav-label">Invoices</span></button>
+          <button class="tab ${activeView === 'qr' ? 'active' : ''}" data-view="qr" title="QR Codes" aria-label="QR Codes"><span class="nav-label">QR Codes</span></button>
+          <button class="tab ${activeView === 'marketplace' ? 'active' : ''}" data-view="marketplace" title="Discover listings" aria-label="Discover listings"><span class="nav-label">Discover listings</span></button>
+        </nav>
+        <button class="side-control side-logout" id="signOutBtn">Log out</button>
+      </aside>
       <header class="topbar">
-        <div class="brand"><button class="nav-toggle" id="navToggle" aria-controls="sideLinks" aria-label="Toggle navigation">☰</button>
-          <img src="/logo.png" alt="RE IMAGE logo" onerror="this.style.display='none'">
-          <span>Admin Portal</span>
+        <div class="brand"><button class="side-open" id="navOpen" aria-controls="sideLinks">Menu</button><span>Admin Portal</span>
         </div>
 
         <div class="top-actions">
           <span class="admin-email">${escapeHtml(session.user.email || '')}</span>
           <button class="btn btn-light" id="refreshBtn">Refresh</button>
-          <button class="btn btn-light" id="signOutBtn">Sign Out</button>
+          
         </div>
       </header>
 
@@ -187,11 +192,13 @@ async function renderAdmin(){
 
   const shell = app.querySelector('.admin-shell');
   const toggle = document.getElementById('navToggle');
-  const mobile = window.matchMedia('(max-width: 760px)');
+  const mobile = mobileNavigation;
   function syncNav() {
     const expanded = mobile.matches ? shell.classList.contains('drawer-open') : localStorage.getItem('admin-nav') !== 'compact';
     shell.classList.toggle('compact', !mobile.matches && !expanded);
+    toggle.textContent = mobile.matches ? 'Close menu' : 'Collapse';
     toggle.setAttribute('aria-expanded', String(expanded));
+    document.getElementById('navOpen').setAttribute('aria-expanded', String(expanded));
   }
   syncNav();
   toggle.onclick = () => {
@@ -199,8 +206,12 @@ async function renderAdmin(){
     else localStorage.setItem('admin-nav', shell.classList.contains('compact') ? 'expanded' : 'compact');
     syncNav();
   };
+  const opener = document.getElementById('navOpen');
+  opener.onclick = () => { toggle.onclick(); toggle.focus(); };
+  toggle.addEventListener('click', () => opener.focus());
+  mobile.onchange = () => { if (shell.isConnected) syncNav(); else mobile.onchange = null; };
   shell.onkeydown = event => {
-    if(event.key === 'Escape' && shell.classList.contains('drawer-open')) { shell.classList.remove('drawer-open'); syncNav(); toggle.focus(); }
+    if(event.key === 'Escape' && shell.classList.contains('drawer-open')) { shell.classList.remove('drawer-open'); syncNav(); opener.focus(); }
   };
   bindTopEvents();
   if (activeView === 'purchases') { await renderPurchases(supabase); return; }
@@ -3544,7 +3555,7 @@ function renderMarketplaceManager(){
 
   area.innerHTML = `
     <div class="marketplace-admin-actions">
-      <div><h1>Hartford Marketplace</h1><p class="muted">Manage public listings, categories, images, verification, and featured placements.</p></div>
+      <div><h1>Discover listings</h1><p class="muted">Manage public listings, categories, images, verification, and featured placements.</p></div>
       <div><button class="btn btn-light" id="newMarketplaceBusinessBtn">New listing</button><button class="btn btn-primary" id="publishMarketplaceBtn">Publish Marketplace Changes</button></div>
     </div>
     <div class="notice" id="marketplaceNotice"></div>
