@@ -69,3 +69,5 @@ body .topbar {background:white!important;box-shadow:none!important;border-color:
   .admin-shell .topbar, .admin-shell .top-actions { flex-wrap: wrap; gap: 10px; }
   .admin-shell .admin-email { overflow-wrap: anywhere; }
 }
+
+.customer-list {display:grid;gap:12px}.customer-list summary {cursor:pointer;font-weight:600}.customer-list details[open] summary {margin-bottom:12px}.customer-order {margin-top:14px;padding-top:12px;border-top:1px solid #dce3ea}.customer-order p {margin:4px 0}

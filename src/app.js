@@ -3,6 +3,7 @@ import { openProjects } from './contract-projects.js';
 import { renderTerminal, terminalCallback, clearTerminal } from './terminal.js';
 import './styles.css';
 import './sidebar.css';
+import { renderCustomers } from './customers.js';
 import { renderPurchases } from './purchases.js';
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
@@ -19,7 +20,8 @@ let session = null;
 let requests = [];
 let requestMessages = {};
 let selectedId = null;
-let activeView = new URLSearchParams(location.search).get('view') === 'purchases' ? 'purchases' : 'list';
+const requestedView = new URLSearchParams(location.search).get('view');
+let activeView = ['purchases','customers'].includes(requestedView) ? requestedView : 'list';
 let filters = { search: '', service: 'all', status: 'all' };
 let calViewDate = new Date();
 let selectedCalDate = new Date().toISOString().slice(0,10);
@@ -146,6 +148,7 @@ async function renderAdmin(){
         <div class="side-brand"><img src="/logo.png" alt="RE IMAGE"></div>
         <button type="button" class="side-control" id="navToggle" aria-controls="sideLinks">Collapse</button>
         <nav class="side-links" id="sideLinks" aria-label="Admin sections">
+          <button class="tab ${activeView === 'customers' ? 'active' : ''}" data-view="customers" title="Customers" aria-label="Customers"><span class="nav-label">Customers</span></button>
           <button class="tab ${activeView === 'purchases' ? 'active' : ''}" data-view="purchases" title="Online Purchases" aria-label="Online Purchases"><span class="nav-label">Online Purchases</span></button>
           <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders" title="Orders" aria-label="Orders"><span class="nav-label">Orders</span></button>
           <button class="tab ${activeView === 'products' ? 'active' : ''}" data-view="products" title="Products" aria-label="Products"><span class="nav-label">Products</span></button>
@@ -177,7 +180,7 @@ async function renderAdmin(){
 
 
 
-        ${['purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
+        ${['customers','purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
           <div class="toolbar">
             <input class="input" id="searchInput" placeholder="Search name, email, business, message..." value="${escapeAttr(filters.search)}">
             <select id="serviceFilter"></select>
@@ -214,6 +217,7 @@ async function renderAdmin(){
     if(event.key === 'Escape' && shell.classList.contains('drawer-open')) { shell.classList.remove('drawer-open'); syncNav(); opener.focus(); }
   };
   bindTopEvents();
+  if (activeView === 'customers') { await renderCustomers(supabase); return; }
   if (activeView === 'purchases') { await renderPurchases(supabase); return; }
   if(["orders","products"].includes(activeView)){ renderStats(); await renderTerminal(activeView, supabase); return; }
 
@@ -253,6 +257,7 @@ async function renderAdmin(){
 function bindTopEvents(){
   document.getElementById('signOutBtn').addEventListener('click', () => { clearTerminal(); supabase.auth.signOut(); });
   document.getElementById('refreshBtn').addEventListener('click', () => {
+    if(activeView === 'customers'){ renderCustomers(supabase); return; }
     if(activeView === 'purchases'){ renderPurchases(supabase); return; }
     if(['orders','products'].includes(activeView)){ renderTerminal(activeView, supabase); return; }
     if(activeView === 'invoice'){
