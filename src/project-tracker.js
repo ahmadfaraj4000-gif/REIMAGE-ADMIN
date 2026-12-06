@@ -90,8 +90,8 @@ export async function updateProject(db,p,action,{message='',link='',delivery='po
  const {error}=await db.rpc('system_project_action',{project:p.id,expected:p.step,action,message,link,delivery,request_id:crypto.randomUUID()});
  if(error)throw error;
 }
-export async function billing(db,p,action,total){
- const {data,error}=await db.functions.invoke('storefront/project-payment',{body:{project:p.id,action,total,installment:isMidpoint(p)?'midpoint':'final'}});
+export async function billing(db,p,action,total,liveUrl){
+ const {data,error}=await db.functions.invoke('storefront/project-payment',{body:{project:p.id,action,total,liveUrl,installment:isMidpoint(p)?'midpoint':'final'}});
  if(error || data?.error)throw new Error(data?.error || 'Payment service unavailable. Refresh to check the payment status before retrying.');
  return data;
 }

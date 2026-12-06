@@ -33,6 +33,7 @@ export async function renderSystemProjects(db,page=0){
      if(order.business_name)contact.append(element('span',p.title));
      identity.append(contact);
    }
+   if(p.follow_up_due)next.append(element('strong','Personal follow-up due · Contact the customer about this outstanding step.'));
    if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
    if(p.step===2)button(next,'Start build',()=>advance('build'));
    if(p.step===3){
@@ -54,10 +55,14 @@ export async function renderSystemProjects(db,page=0){
      });
    }else if(p.step===5)next.append(element('p','The customer chose to pay the balance themselves.'));
    if(p.step===5 && !p.demo)button(next,'Check payment status',async()=>{const r=await billing(db,p,'sync');if(r.paid)await refresh();else status.textContent='Awaiting installment payment.';});
-   if(p.step===6)button(next,'Confirm domain connected and launch',async()=>{
-     if(p.demo)return advance('practice_launch');
-     if(confirm('Confirm the website is live on the customer’s domain?')){await billing(db,p,'launch');await refresh();}
-   });
+   if(p.step===6){
+     const live=field(next,'Live website address');live.type='url';live.placeholder='https://your-business.com';
+     button(next,'Confirm domain connected and launch',async()=>{
+       if(p.demo)return advance('practice_launch');
+       if(!live.value.trim() || !live.checkValidity() || !live.value.startsWith('https://'))throw new Error('Enter the live HTTPS website address.');
+       if(confirm('Confirm the website is live on the customer’s domain?')){await billing(db,p,'launch',undefined,live.value.trim());await refresh();}
+     });
+   }
    const compose=element('details');compose.append(element('summary','Send a project update'));
    const message=field(compose,'Message','textarea');message.maxLength=2000;
    const link=field(compose,'GitHub repository (optional)');link.type='url';link.placeholder='https://github.com/owner/repository';
