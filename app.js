@@ -84,9 +84,9 @@ function renderLogin(){
   app.innerHTML = `
     <div class="login-wrap">
       <form class="login-card" id="loginForm">
-        <img class="login-logo" src="/logo.png" alt="RE IMAGE logo" onerror="this.style.display='none'">
+        <img class="login-logo" src="/logo.png" alt="Reimage logo" onerror="this.style.display='none'">
         <div class="kicker">Admin Portal</div>
-        <h1>RE IMAGE Dashboard</h1>
+        <h1>Reimage Dashboard</h1>
           <p class="muted">Log in with your Supabase Auth admin account.</p>
 
         <div class="form-group">
@@ -130,7 +130,7 @@ async function renderAdmin(){
     <div class="admin-shell">
       <header class="topbar">
         <div class="brand">
-          <img src="/logo.png" alt="RE IMAGE logo" onerror="this.style.display='none'">
+          <img src="/logo.png" alt="Reimage logo" onerror="this.style.display='none'">
           <span>Admin Portal</span>
         </div>
 
@@ -1121,7 +1121,7 @@ function detailHtml(r){
           ? `
             <label>Latest Portal Message</label>
             <div class="message-box">
-              <strong>${lastMsg.sender_role === 'admin' ? 'RE IMAGE' : 'Customer'}:</strong>
+              <strong>${lastMsg.sender_role === 'admin' ? 'Reimage' : 'Customer'}:</strong>
               ${escapeHtml(lastMsg.message)}
             </div>
           `
@@ -1333,7 +1333,7 @@ function messageThreadPanel(r){
         msgs.length
           ? msgs.map(m => `
               <div class="chat-bubble ${m.sender_role === 'admin' ? 'admin' : 'customer'}">
-                <strong>${m.sender_role === 'admin' ? 'RE IMAGE' : escapeHtml(fullName(r))}</strong>
+                <strong>${m.sender_role === 'admin' ? 'Reimage' : escapeHtml(fullName(r))}</strong>
                 <p>${escapeHtml(m.message)}</p>
                 <span>${formatDateTime(m.created_at)}</span>
               </div>
@@ -2514,7 +2514,7 @@ function createBlankInvoice(){
     taxRate: '6.35',
     discount: '',
     amountPaid: '',
-    notes: 'Thank you for choosing RE IMAGE Business Solutions. Payment is due according to the agreed project terms.',
+    notes: 'Thank you for choosing Reimage Business Solutions. Payment is due according to the agreed project terms.',
     terms: 'Services are billed according to the scope listed above. Monthly services are billed per month, weekly services are billed per week, and one-time services are billed per project unless otherwise stated. Additional revisions, rush work, add-ons, ad spend, software subscriptions, or third-party costs may be billed separately unless included in writing.'
   };
 }
@@ -2743,9 +2743,9 @@ function invoicePreviewHtml(totals){
     <article class="ri-invoice-preview print-area">
       <header class="ri-paper-header">
         <div class="ri-paper-brand">
-          <img src="/logo.png" alt="RE IMAGE Business Solutions logo" onerror="this.style.display='none'">
+          <img src="/logo.png" alt="Reimage Business Solutions logo" onerror="this.style.display='none'">
           <div>
-            <h1>RE IMAGE</h1>
+            <h1>Reimage</h1>
             <p>Business Solutions</p>
           </div>
         </div>
@@ -2770,7 +2770,7 @@ function invoicePreviewHtml(totals){
 
         <div>
           <h3>From</h3>
-          <p><strong>RE IMAGE Business Solutions</strong></p>
+          <p><strong>Reimage Business Solutions</strong></p>
           <p>Marketing • Websites • Branding • Automation</p>
           <p>Connecticut, USA</p>
           <p>+1 (860) 718-5928</p>
@@ -2829,7 +2829,7 @@ function invoicePreviewHtml(totals){
       </section>
 
       <footer class="ri-paper-footer">
-        <p>Thank you for trusting RE IMAGE Business Solutions.</p>
+        <p>Thank you for trusting Reimage Business Solutions.</p>
       </footer>
     </article>`;
 }

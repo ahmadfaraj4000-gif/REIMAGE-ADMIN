@@ -120,7 +120,7 @@ export async function renderSystemProjects(db,page=0,archived=false){
    if(p.demo){
      for(const event of p.system_updates.filter(e=>e.channel!=='portal')){
        const preview=element('details');preview.append(element('summary','Preview practice email'));
-       const logo=element('img');logo.src='https://reimagebs.com/assets/reimage-email-logo.png';logo.alt='RE IMAGE';logo.width=96;
+       const logo=element('img');logo.src='https://reimagebs.com/assets/reimage-email-logo.png';logo.alt='Reimage';logo.width=96;
        preview.append(logo,element('h3',p.title),element('p',event.body));if(event.repo_url)preview.append(element('p',event.repo_url));
        card.append(preview);
      }
