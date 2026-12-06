@@ -1,0 +1,65 @@
+import {element,field,money,tracker,updateProject,billing} from './project-tracker.js';
+
+export async function renderSystemProjects(db){
+ const panel=element('section');panel.append(element('h1','System projects'));
+ document.getElementById('contentArea').replaceChildren(panel);
+ const rows=[];
+ for(let offset=0;;offset+=100){
+   const {data,error}=await db.from('system_projects').select('*,store_orders(buyer_name,email),system_updates(*)')
+     .order('demo',{ascending:false}).order('id').range(offset,offset+99);
+   if(!panel.isConnected)return;
+   if(error){panel.append(element('p','Project tracker unavailable. Refresh to retry.'));return;}
+   rows.push(...data);if(data.length<100)break;
+ }
+ for(const p of rows){
+   const {card,next,status,button,history}=tracker(p,p.system_updates);
+   const refresh=()=>renderSystemProjects(db);
+   async function advance(action,options){await updateProject(db,p,action,options);await refresh();}
+   card.querySelector('h2').after(element('p',p.demo?'Practice mode · Payments and email are simulated.':[p.store_orders.buyer_name,p.store_orders.email].join(' · ')));
+   if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
+   if(p.step===2)button(next,'Start build',()=>advance('build'));
+   if(p.step===3){
+     const preview=field(next,'Preview website URL');preview.type='url';preview.placeholder='https://…';preview.value=p.preview_url || (p.demo?'https://reimagebs.com':'');
+     button(next,'Mark ready for customer review',()=>advance('review',{link:preview.value.trim()}));
+   }
+   if(p.step===4 && p.demo){
+     button(next,'Simulate customer approval · make payment ready',()=>advance('approve'));
+     button(next,'Simulate revision request',()=>advance('revise',{message:'Please update the homepage headline.'}));
+   }
+   if(p.step===5 && (p.charge_authorized || p.demo)){
+     button(next,'Charge card',async()=>{
+       const quote=p.demo?{total:p.balance_cents}:await billing(db,p,'quote');
+       if(quote.paid)return refresh();
+       if(!confirm('Charge '+money(quote.total)+' to '+(p.demo?'the practice card (simulation only)?':'the customer’s authorized deposit card for the approved final balance?')))return;
+       if(p.demo)return advance('practice_pay');
+       const result=await billing(db,p,'charge',quote.total);
+       if(result.paid)return refresh();status.textContent=result.message || 'Awaiting payment confirmation.';
+     });
+   }else if(p.step===5)next.append(element('p','The customer chose to pay the balance themselves.'));
+   if(p.step===5 && !p.demo)button(next,'Check payment status',async()=>{const r=await billing(db,p,'sync');if(r.paid)await refresh();else status.textContent='Awaiting final payment.';});
+   if(p.step===6)button(next,'Confirm domain connected and launch',async()=>{
+     if(p.demo)return advance('practice_launch');
+     if(confirm('Confirm the website is live on the customer’s domain and start monthly invoicing?')){await billing(db,p,'launch');await refresh();}
+   });
+   const compose=element('details');compose.append(element('summary','Send a project update'));
+   const message=field(compose,'Message','textarea');message.maxLength=2000;
+   const link=field(compose,'GitHub repository (optional)');link.type='url';link.placeholder='https://github.com/owner/repository';
+   const channel=field(compose,'Send to','select');
+   [['portal','Customer portal'],['email','Branded email'],['both','Portal and branded email']].forEach(([v,t])=>channel.add(new Option(t,v)));
+   button(compose,'Send update',async()=>{
+     if(!message.value.trim())throw new Error('Enter a message.');
+     await advance('message',{message:message.value.trim(),link:link.value.trim(),delivery:channel.value});
+   });
+   history.before(compose);
+   if(p.demo){
+     for(const event of p.system_updates.filter(e=>e.channel!=='portal')){
+       const preview=element('details');preview.append(element('summary','Preview practice email'));
+       const logo=element('img');logo.src='https://reimagebs.com/assets/reimage-email-logo.png';logo.alt='RE IMAGE';logo.width=96;
+       preview.append(logo,element('h3',p.title),element('p',event.body));if(event.repo_url)preview.append(element('p',event.repo_url));
+       card.append(preview);
+     }
+     button(card,'Reset practice project',()=>confirm('Reset this practice project and clear its practice updates?') && advance('reset'));
+   }
+   panel.append(card);
+ }
+}

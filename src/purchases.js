@@ -23,6 +23,10 @@ export async function renderPurchases(db) {
     const receipt = document.createElement('p');
     receipt.textContent = date(order.created_at)+' · '+money(order.amount_paid)+' paid';
     form.querySelector('.delivery').before(receipt);
+    if(order.stages[0]==='System project tracker'){
+      form.querySelectorAll('ol,label,button,[role=status]').forEach(el=>el.remove());
+      const link=document.createElement('a');link.href='/?view=projects';link.textContent='Open system projects';form.append(link);body.append(form);continue;
+    }
     if(marketing(order)){
       if(order.contract_ends_at) receipt.textContent+=' · Contract ends '+date(order.contract_ends_at);
       form.querySelectorAll('ol,label,button,[role=status]').forEach(el=>el.remove());
