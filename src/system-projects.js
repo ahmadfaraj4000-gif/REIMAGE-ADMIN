@@ -5,7 +5,7 @@ export async function renderSystemProjects(db){
  document.getElementById('contentArea').replaceChildren(panel);
  const rows=[];
  for(let offset=0;;offset+=100){
-   const {data,error}=await db.from('system_projects').select('*,store_orders(buyer_name,email),system_updates(*)')
+   const {data,error}=await db.from('system_projects').select('*,store_orders(buyer_name,email,contact_phone),system_updates(*)')
      .order('demo',{ascending:false}).order('id').range(offset,offset+99);
    if(!panel.isConnected)return;
    if(error){panel.append(element('p','Project tracker unavailable. Refresh to retry.'));return;}
@@ -15,7 +15,7 @@ export async function renderSystemProjects(db){
    const {card,next,status,button,history}=tracker(p,p.system_updates);
    const refresh=()=>renderSystemProjects(db);
    async function advance(action,options){await updateProject(db,p,action,options);await refresh();}
-   card.querySelector('h2').after(element('p',p.demo?'Practice mode · Payments and email are simulated.':[p.store_orders.buyer_name,p.store_orders.email].join(' · ')));
+   card.querySelector('h2').after(element('p',p.demo?'Practice mode · Payments and email are simulated.':[p.store_orders.buyer_name,p.store_orders.email,p.store_orders.contact_phone].filter(Boolean).join(' · ')));
    if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
    if(p.step===2)button(next,'Start build',()=>advance('build'));
    if(p.step===3){
