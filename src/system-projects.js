@@ -1,4 +1,4 @@
-import {element,field,money,tracker,updateProject,billing,isMidpoint} from './project-tracker.js';
+import {element,field,money,tracker,updateProject,billing,isMidpoint,reviewLabel} from './project-tracker.js';
 
 export async function renderSystemProjects(db){
  const panel=element('section');panel.append(element('h1','System projects'));
@@ -19,11 +19,11 @@ export async function renderSystemProjects(db){
    if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
    if(p.step===2)button(next,'Start build',()=>advance('build'));
    if(p.step===3){
-     const preview=field(next,isMidpoint(p)?'Midpoint demo URL':'Completed build URL');preview.type='url';preview.placeholder='https://…';preview.value=p.preview_url || (p.demo?'https://reimagebs.com':'');
-     button(next,isMidpoint(p)?'Send midpoint demo for approval':'Send completed build for approval',()=>advance('review',{link:preview.value.trim()}));
+     const preview=field(next,reviewLabel(p)+' URL');preview.type='url';preview.placeholder='https://…';preview.value=(p.approved_reviews===0?p.preview_url:'') || (p.demo?'https://reimagebs.com':'');
+     button(next,reviewLabel(p)==='Final approval'?'Send website for final approval':'Send '+reviewLabel(p).toLowerCase()+' to customer',()=>advance('review',{link:preview.value.trim()}));
    }
    if(p.step===4 && p.demo){
-     button(next,'Simulate customer approval · make payment ready',()=>advance('approve'));
+     button(next,'Simulate customer approval',()=>advance('approve'));
      button(next,'Simulate revision request',()=>advance('revise',{message:'Please update the homepage headline.'}));
    }
    if(p.step===5 && (p.charge_authorized || p.demo)){

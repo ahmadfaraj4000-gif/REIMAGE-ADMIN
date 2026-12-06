@@ -16,14 +16,14 @@
 
 .admin-shell .main:has(article.system-tracker) {max-width:none!important}
 article.system-tracker {max-width:none;container-type:inline-size}
-.system-tracker .split-milestones {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));row-gap:16px}
+.system-tracker .project-milestones {display:grid;grid-template-columns:repeat(var(--stage-count),minmax(0,1fr));row-gap:16px}
 @container (max-width:980px) {
-  .system-tracker .split-milestones {grid-template-columns:repeat(5,minmax(0,1fr))}
-  .split-milestones .milestone:nth-child(5)::before {display:none}
+  .system-tracker .project-milestones {grid-template-columns:repeat(5,minmax(0,1fr))}
+  .project-milestones .milestone:nth-child(5)::before {display:none}
 }
 @media(max-width:650px){
-  .system-tracker .split-milestones {display:flex}
-  .split-milestones .milestone:nth-child(5)::before {display:block}
+  .system-tracker .project-milestones {display:flex}
+  .project-milestones .milestone:nth-child(5)::before {display:block}
 }
 
 /* Project disclosures share the same outlined surface as the form controls. */
