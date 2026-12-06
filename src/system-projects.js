@@ -39,7 +39,7 @@ export async function renderSystemProjects(db){
    if(p.step===5 && !p.demo)button(next,'Check payment status',async()=>{const r=await billing(db,p,'sync');if(r.paid)await refresh();else status.textContent='Awaiting final payment.';});
    if(p.step===6)button(next,'Confirm domain connected and launch',async()=>{
      if(p.demo)return advance('practice_launch');
-     if(confirm('Confirm the website is live on the customer’s domain and start monthly invoicing?')){await billing(db,p,'launch');await refresh();}
+     if(confirm('Confirm the website is live on the customer’s domain?')){await billing(db,p,'launch');await refresh();}
    });
    const compose=element('details');compose.append(element('summary','Send a project update'));
    const message=field(compose,'Message','textarea');message.maxLength=2000;
