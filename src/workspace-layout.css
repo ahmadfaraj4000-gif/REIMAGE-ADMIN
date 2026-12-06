@@ -45,3 +45,6 @@
 .maintenance-admin-ticket header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .maintenance-admin-ticket header p,.maintenance-admin-ticket small{color:#4b6376}.maintenance-admin-ticket h3{margin-top:20px}
 .maintenance-description{white-space:pre-wrap;margin:8px 0 14px}.maintenance-actions{margin-bottom:0}
+.project-confirm{margin:auto;width:min(460px,calc(100% - 32px));padding:26px;border:1px solid #cad8e5;border-radius:16px;color:#102c48}
+.project-confirm::backdrop{background:#091b32a8}.project-confirm p{margin:14px 0;line-height:1.55}.project-confirm .maintenance-actions{justify-content:flex-end;margin-bottom:0}
+.project-confirm .project-delete{background:#942f36;color:white}.maintenance-admin-ticket+.maintenance-admin-ticket{margin-top:14px}

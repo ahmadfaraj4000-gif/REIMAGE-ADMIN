@@ -1,20 +1,42 @@
+import {confirmProjectAction} from './project-confirm.js';
 import {pageNavigation} from './pagination.js';
 import {element,field,money,tracker,updateProject,billing,isMidpoint,reviewLabel,currentReview} from './project-tracker.js';
 
-export async function renderSystemProjects(db,page=0){
+export async function renderSystemProjects(db,page=0,archived=false){
  const panel=element('section');panel.append(element('h1','System projects'));
  document.getElementById('contentArea').replaceChildren(panel);
- const pageSize=3;
- const rows=[];
- {
-   const offset=page*pageSize;
-   const {data,error}=await db.from('system_projects').select('*,store_orders(business_name,buyer_name,email,contact_phone),system_updates(*),system_demo_notes(*)')
-     .order('demo',{ascending:true}).order('id').range(offset,offset+pageSize);
-   if(!panel.isConnected)return;
-   if(error){panel.append(element('p','Project tracker unavailable. Refresh to retry.'));return;}
-   rows.push(...data);
+ panel.dataset.archive=String(archived);panel.dataset.projectPage=String(page);
+ const tabs=element('nav',null,'maintenance-filters');tabs.setAttribute('aria-label','Project views');panel.append(tabs);
+ for(const [label,value] of [['Active projects',false],['Archive',true]]){
+   const tab=element('button',label,'btn btn-light');tab.setAttribute('aria-pressed',String(archived===value));
+   tab.onclick=()=>{if(value!==archived)renderSystemProjects(db,0,value);};tabs.append(tab);
  }
- for(const p of rows.slice(0,pageSize)){
+ const pageSize=archived?5:3,offset=page*pageSize;
+ let query=db.from('system_projects').select(archived?'id,title,archived_at,store_orders(business_name,buyer_name)':'*,store_orders(business_name,buyer_name,email,contact_phone),system_updates(*),system_demo_notes(*)',{count:'exact'}).is('project_deleted_at',null);
+ query=archived?query.not('archived_at','is',null).order('archived_at',{ascending:false}):query.is('archived_at',null).order('demo',{ascending:true});
+ const {data:rows,error,count}=await query.order('id').range(offset,offset+pageSize-1);
+ if(!panel.isConnected)return;
+ if(error){panel.append(element('p','Projects could not be loaded. Refresh to retry.'));return;}
+ if(!rows.length && page)return renderSystemProjects(db,Math.max(0,Math.ceil(count/pageSize)-1),archived);
+ if(!rows.length)panel.append(element('p',archived?'No archived projects.':'No active projects.'));
+ for(const p of rows){
+   const name=p.store_orders?.business_name||p.title;
+   const actions=element('div',null,'maintenance-actions');
+   const outcome=element('p');outcome.setAttribute('role','status');
+   for(const op of [archived?'restore':'archive','delete']){
+     const caption={restore:'Restore project',archive:'Archive project',delete:'Permanently delete'}[op];
+     const control=element('button',caption,'btn btn-light');control.type='button';
+     control.onclick=async()=>{
+       if(op==='delete' && !await confirmProjectAction('Permanently delete project?',name+' · '+p.title+'. This removes the project tracker, updates, demo notes and maintenance requests. Purchase records, signed documents and Stripe billing are retained. This cannot be undone.','Permanently delete',true))return;
+       for(const el of actions.children)el.disabled=true;
+       const {error}=await db.rpc('system_manage_project',{project:p.id,operation:op,expected_archive:p.archived_at||null});
+       if(error){outcome.textContent='Could not update this project. Refresh and try again.';for(const el of actions.children)el.disabled=false;return;}
+       if(panel.isConnected)await renderSystemProjects(db,page,archived);
+     };actions.append(control);
+   }
+   if(archived){
+     const record=element('article',null,'maintenance-admin-ticket');record.append(element('h2',name),element('p',[p.store_orders?.buyer_name,p.title].filter(Boolean).join(' · ')),element('small','Archived '+new Date(p.archived_at).toLocaleDateString()),actions,outcome);panel.append(record);continue;
+   }
    const {card,next,status,button,history}=tracker(p,p.system_updates);
    const refresh=()=>renderSystemProjects(db,page);
    async function advance(action,options){await updateProject(db,p,action,options);await refresh();}
@@ -38,6 +60,7 @@ export async function renderSystemProjects(db,page=0){
    if(p.step===2)button(next,'Start build',()=>advance('build'));
    const firstInstallment=p.step===3 && p.approved_reviews===0 && isMidpoint(p) && p.demo_delivery_payment;
    const sendDemo=async(link,note='')=>{
+     if(firstInstallment && !await confirmProjectAction('Confirm project update',p.demo?'This practice step simulates a demo email and a second-payment request.':name+' will receive an email with the demo link and a request for the second 30% payment ('+money(Math.round(p.setup_cents*.3))+' before tax). '+(p.charge_authorized?'The customer authorized collection from their saved card.':'The email includes a link to pay in the client portal.'),p.demo?'Simulate update':'Send demo and payment request'))return;
      const {error}=await db.rpc('system_send_demo',{project:p.id,expected:p.step,phase:currentReview(p),link,note,request_id:crypto.randomUUID()});
      if(error)throw error;await refresh();
    };
@@ -47,7 +70,12 @@ export async function renderSystemProjects(db,page=0){
      button(next,firstInstallment?'Send demo and request 30%':reviewLabel(p)==='Final approval'?'Send website for final approval':'Send '+reviewLabel(p).toLowerCase()+' to customer',()=>sendDemo(preview.value.trim()));
    }
    if(p.step===4 && p.demo){
-     button(next,'Simulate customer approval',()=>advance('approve'));
+     button(next,'Simulate customer approval',async()=>{
+       const final=p.approved_reviews+1===p.review_path.length;
+       if(p.setup_plan!=='full' && (final || (isMidpoint(p) && p.approved_reviews===0)) &&
+          !await confirmProjectAction('Confirm project update','This practice approval previews the '+(final?'final':'second')+' payment email. No email or charge will be sent.','Simulate approval'))return;
+       await advance('approve');
+     });
      button(next,'Simulate revision request',()=>advance('revise',{message:'Please update the homepage headline.'}));
    }
    if(p.step===5 && (p.charge_authorized || p.demo)){
@@ -77,7 +105,6 @@ export async function renderSystemProjects(db,page=0){
    button(compose,'Send update',async()=>{
      if(!message.value.trim())throw new Error('Enter a message.');
      if(firstInstallment && channel.value!=='portal' && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(link.value.trim())){
-       if(!confirm('Send this first GitHub demo and request the second 30% payment?'))return;
        return sendDemo(link.value.trim(),message.value.trim());
      }
      await advance('message',{message:message.value.trim(),link:link.value.trim(),delivery:channel.value});
@@ -99,10 +126,11 @@ export async function renderSystemProjects(db,page=0){
      }
      button(card,'Reset practice project',()=>confirm('Reset this practice project and clear its practice updates?') && advance('reset'));
    }
+   const management=element('details');management.append(element('summary','Manage project'),actions,outcome);card.append(management);
    panel.append(card);
  }
- panel.append(pageNavigation('Project pages',page,rows.length>pageSize,async destination=>{
-   await renderSystemProjects(db,destination);
+ panel.append(pageNavigation('Project pages',page,offset+rows.length<count,async destination=>{
+   await renderSystemProjects(db,destination,archived);
    document.querySelector('#contentArea h1')?.scrollIntoView();
  }));
 }

@@ -193,7 +193,7 @@ async function renderAdmin(){
 
 
 
-        ${['discounts','projects','customers','purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
+        ${['maintenance','discounts','projects','customers','purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
           <div class="toolbar">
             <input class="input" id="searchInput" placeholder="Search name, email, business, message..." value="${escapeAttr(filters.search)}">
             <select id="serviceFilter"></select>
@@ -296,7 +296,7 @@ function bindTopEvents(){
     if(activeView === 'customers'){ renderCustomers(supabase); return; }
     if(activeView==='discounts'){renderSystemDiscounts(supabase);return;}
     if(activeView==='maintenance'){renderMaintenance(supabase);return;}
-    if(activeView==='projects'){renderSystemProjects(supabase);return;}
+    if(activeView==='projects'){const current=document.querySelector('#contentArea [data-project-page]');renderSystemProjects(supabase,Number(current?.dataset.projectPage)||0,current?.dataset.archive==='true');return;}
     if(activeView === 'purchases'){ renderPurchases(supabase); return; }
     if(['orders','products'].includes(activeView)){ renderTerminal(activeView, supabase); return; }
     if(activeView === 'invoice'){
