@@ -2044,3 +2044,6 @@ tr:hover,tr.active,.sales-row:hover,.sales-row.active,.message-thread-row:hover,
 .contract-results details { padding: .8rem 0; border-bottom: 1px solid #d9e5ec; overflow-wrap: anywhere; }
 .contract-results summary { cursor: pointer; font-weight: 600; }
 .contract-preview { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; }
+.pos-buyer{border:1px solid #d2dde6;border-radius:10px;margin:14px 0;padding:12px}
+.pos-buyer label{display:block;margin:8px 0}
+.pos-buyer input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #aebcc7;border-radius:6px}
