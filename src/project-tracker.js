@@ -38,8 +38,20 @@ export const isMidpoint=p=>p.setup_plan==='40-30-30' && !p.midpoint_paid_at;
 export function tracker(p,events){
  const card=element('article',null,'system-tracker');
  const split=p.setup_plan==='40-30-30',midpoint=isMidpoint(p),first=Math.round(p.setup_cents*.3);
- const plan=p.setup_plan==='full'?'Setup paid in full':split?'40% deposit · 30% at midpoint · 30% at completion':'40% deposit · 60% at completion';
- card.append(element('h2',p.title),element('strong',plan),element('p',p.setup_plan==='full'?money(p.setup_cents)+' setup paid before tax · Monthly maintenance begins 30 days after domain launch.':'Setup '+money(p.setup_cents)+' · Deposit '+money(p.setup_cents-p.balance_cents)+(split?' · Midpoint '+money(first)+' · Final '+money(p.balance_cents-first):' · Final '+money(p.balance_cents))+' before applicable tax'));
+ const plan=p.setup_plan==='full'?'Paid in full':split?'40% / 30% / 30%':'40% / 60%';
+ const heading=element('div',null,'project-title-row');
+ heading.append(element('h2',p.title),element('span',plan,'project-plan'));
+ card.append(heading);
+ const payments=p.setup_plan==='full'?[['Full setup',p.setup_cents,true]]:[
+   ['Deposit',p.setup_cents-p.balance_cents,true],...(split?[['Midpoint',first,!!p.midpoint_paid_at]]:[]),
+   ['Final',p.balance_cents-(split?first:0),!!p.paid_at]];
+ const ledger=element('section',null,'project-ledger');ledger.setAttribute('aria-label','Setup payments before tax');
+ for(const [label,value,paid] of payments){
+   const entry=element('div');entry.append(element('small',label),element('strong',money(value)),element('span',paid?'Paid':'Outstanding'));ledger.append(entry);
+ }
+ const balance=payments.reduce((sum,[,value,paid])=>sum+(paid?0:value),0);
+ const entry=element('div');entry.append(element('small','Setup balance'),element('strong',money(balance)),element('span','Before applicable tax'));ledger.append(entry);
+ card.append(ledger);
  const stages=milestones(p),currentIndex=stages.findIndex(s=>s.key===currentMilestone(p));
  const steps=element('ol');steps.className='project-milestones';
  steps.style.setProperty('--stage-count',String(stages.length));steps.setAttribute('aria-label','Project milestones');

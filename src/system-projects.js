@@ -1,5 +1,5 @@
 import {pageNavigation} from './pagination.js';
-import {element,field,money,tracker,updateProject,billing,isMidpoint,reviewLabel} from './project-tracker.js';
+import {element,field,money,tracker,updateProject,billing,isMidpoint,reviewLabel,currentReview} from './project-tracker.js';
 
 export async function renderSystemProjects(db,page=0){
  const panel=element('section');panel.append(element('h1','System projects'));
@@ -8,7 +8,7 @@ export async function renderSystemProjects(db,page=0){
  const rows=[];
  {
    const offset=page*pageSize;
-   const {data,error}=await db.from('system_projects').select('*,store_orders(business_name,buyer_name,email,contact_phone),system_updates(*)')
+   const {data,error}=await db.from('system_projects').select('*,store_orders(business_name,buyer_name,email,contact_phone),system_updates(*),system_demo_notes(*)')
      .order('demo',{ascending:true}).order('id').range(offset,offset+pageSize);
    if(!panel.isConnected)return;
    if(error){panel.append(element('p','Project tracker unavailable. Refresh to retry.'));return;}
@@ -20,12 +20,12 @@ export async function renderSystemProjects(db,page=0){
    async function advance(action,options){await updateProject(db,p,action,options);await refresh();}
    const heading=card.querySelector('h2');
    if(p.demo){
-     heading.after(element('p','Practice mode · Payments and email are simulated.'));
+     heading.parentElement.after(element('p','Practice mode · Payments and email are simulated.'));
    }else{
      const order=p.store_orders;
      heading.textContent=order.business_name || p.title;
      const identity=element('header',null,'project-identity');
-     heading.replaceWith(identity);identity.append(heading);
+     const titleRow=heading.parentElement;titleRow.replaceWith(identity);identity.append(titleRow);
      if(order.buyer_name)identity.append(element('p',order.buyer_name,'project-customer'));
      const contact=element('div',null,'project-contact');
      if(order.email){const email=element('a',order.email);email.href='mailto:'+encodeURIComponent(order.email);contact.append(email);}
@@ -36,9 +36,15 @@ export async function renderSystemProjects(db,page=0){
    if(p.follow_up_due)next.append(element('strong','Personal follow-up due · Contact the customer about this outstanding step.'));
    if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
    if(p.step===2)button(next,'Start build',()=>advance('build'));
+   const firstInstallment=p.step===3 && p.approved_reviews===0 && isMidpoint(p) && p.demo_delivery_payment;
+   const sendDemo=async(link,note='')=>{
+     const {error}=await db.rpc('system_send_demo',{project:p.id,expected:p.step,phase:currentReview(p),link,note,request_id:crypto.randomUUID()});
+     if(error)throw error;await refresh();
+   };
    if(p.step===3){
-     const preview=field(next,reviewLabel(p)+' URL');preview.type='url';preview.placeholder='https://…';preview.value=(p.approved_reviews===0?p.preview_url:'') || (p.demo?'https://reimagebs.com':'');
-     button(next,reviewLabel(p)==='Final approval'?'Send website for final approval':'Send '+reviewLabel(p).toLowerCase()+' to customer',()=>advance('review',{link:preview.value.trim()}));
+     const preview=field(next,reviewLabel(p)+' link · Website or GitHub repository');preview.type='url';preview.placeholder='https://…';preview.value=p.demo?'https://reimagebs.com':'';
+     if(firstInstallment)next.append(element('p','Sending this first demo makes the second installment of '+money(Math.round(p.setup_cents*.3))+' before tax due.'));
+     button(next,firstInstallment?'Send demo and request 30%':reviewLabel(p)==='Final approval'?'Send website for final approval':'Send '+reviewLabel(p).toLowerCase()+' to customer',()=>sendDemo(preview.value.trim()));
    }
    if(p.step===4 && p.demo){
      button(next,'Simulate customer approval',()=>advance('approve'));
@@ -70,9 +76,20 @@ export async function renderSystemProjects(db,page=0){
    [['portal','Customer portal'],['email','Branded email'],['both','Portal and branded email']].forEach(([v,t])=>channel.add(new Option(t,v)));
    button(compose,'Send update',async()=>{
      if(!message.value.trim())throw new Error('Enter a message.');
+     if(firstInstallment && channel.value!=='portal' && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(link.value.trim())){
+       if(!confirm('Send this first GitHub demo and request the second 30% payment?'))return;
+       return sendDemo(link.value.trim(),message.value.trim());
+     }
      await advance('message',{message:message.value.trim(),link:link.value.trim(),delivery:channel.value});
    });
    history.before(compose);
+   const notes=element('details');notes.append(element('summary','Customer demo notes · '+(p.system_demo_notes||[]).length));
+   for(const n of [...p.system_demo_notes||[]].sort((a,b)=>b.created_at.localeCompare(a.created_at))){
+     const review=p.system_updates.find(u=>u.id===n.demo_id);
+     const row=element('section',null,'demo-note');row.append(element('strong',review?.body.split(' ready for customer review')[0]||'Demo review'),element('small',new Date(n.created_at).toLocaleString()),element('p',n.body));notes.append(row);
+   }
+   if(!p.system_demo_notes?.length)notes.append(element('p','No demo notes yet.'));
+   history.before(notes);
    if(p.demo){
      for(const event of p.system_updates.filter(e=>e.channel!=='portal')){
        const preview=element('details');preview.append(element('summary','Preview practice email'));

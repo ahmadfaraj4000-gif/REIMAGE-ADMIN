@@ -32,3 +32,9 @@
   .admin-shell .main :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px!important}
  }
 }
+.project-title-row{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.project-plan{font-size:.85rem;font-weight:650;color:#123b66;background:#edf4fa;border:1px solid #c5d7e8;border-radius:8px;padding:5px 10px}
+.project-ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));margin:18px 0 24px;gap:1px;border:1px solid #d9e3ed;background:#d9e3ed;border-radius:10px;overflow:hidden}
+.project-ledger>div{display:grid;gap:4px;padding:14px 18px;background:#f7fafc}
+.project-ledger span,.demo-note small{font-size:.85rem;color:#486076}
+.demo-note{padding:12px 0;border-bottom:1px solid #d9e3ed}.demo-note small{display:block}.demo-note p{white-space:pre-wrap}
