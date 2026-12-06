@@ -6,7 +6,11 @@ export async function renderSystemDiscounts(db){
   document.getElementById('contentArea').replaceChildren(panel);
   const form=element('form'),offer=field(form,'System','select');
   form.onsubmit=e=>e.preventDefault();
-  const price=field(form,'Discounted setup price before tax ($)');
+  const mode=field(form,'Discount type','select');
+  mode.add(new Option('Dollar amount off','dollars'));
+  mode.add(new Option('Percentage off','percent'));
+  mode.add(new Option('Set final setup price','final'));
+  const price=field(form,'Amount off ($)');
   price.type='number';price.required=true;price.min='1.67';price.step='0.01';
   const expiry=field(form,'Valid through (Eastern time)');
   expiry.type='date';expiry.required=true;
@@ -22,15 +26,31 @@ export async function renderSystemDiscounts(db){
   for(const sku of ['foundation','business-hub','operations']){
     offer.add(new Option(catalog[sku].title+' · '+money(catalog[sku].once),sku));
   }
+  function discountedCents(){
+    const list=catalog[offer.value].once;
+    const units=Math.round(price.valueAsNumber*100);
+    if(mode.value==='final')return units;
+    const savings=mode.value==='percent'?Math.round(list*units/10000):units;
+    return list-savings;
+  }
   function update(){
-    const total=Math.round(price.valueAsNumber*100),regular=catalog[offer.value].once;
-    price.max=((regular-1)/100).toFixed(2);
+    const regular=catalog[offer.value].once,minimum=167;
+    const percentage=mode.value==='percent',finalPrice=mode.value==='final';
+    price.labels[0].firstChild.textContent=percentage?'Percentage off (%)':finalPrice?'Final setup price before tax ($)':'Amount off ($)';
+    price.min=finalPrice?'1.67':'0.01';
+    price.max=percentage?'100':((regular-(finalPrice?1:minimum))/100).toFixed(2);
+    const total=discountedCents();
+    price.setCustomValidity('');
+    if(price.value && (total<minimum || total>=regular)){
+      price.setCustomValidity('Choose a discount that reduces the setup price and leaves at least $1.67 for the installments.');
+    }
     preview.textContent='';
     if(price.validity.valid){
       const deposit=Math.round(total*.4),midpoint=Math.round(total*.3),balance=total-deposit;
-      preview.textContent='Savings '+money(regular-total)+' · Deposit '+money(deposit)+' · Balance '+money(balance)+' or '+money(midpoint)+' and '+money(balance-midpoint)+'. Applicable tax is added to each payment.';
+      preview.textContent='Discount '+money(regular-total)+' · Setup before tax '+money(total)+' · Deposit '+money(deposit)+' · Balance '+money(balance)+' or '+money(midpoint)+' and '+money(balance-midpoint)+'. Applicable tax is added to each payment.';
     }
   }
+  mode.onchange=()=>{price.value='';update();};
   offer.onchange=price.oninput=update;update();
   function showCode(row){
     const block=element('div',null,'project-event');
@@ -49,11 +69,11 @@ export async function renderSystemDiscounts(db){
   else for(const row of saved.data)list.append(showCode(row));
   generate.disabled=false;
   form.onsubmit=async e=>{
-    e.preventDefault();if(generate.disabled || !form.reportValidity())return;
+    e.preventDefault();update();if(generate.disabled || !form.reportValidity())return;
     generate.disabled=true;status.textContent='Generating code…';
     try{
       const {data:row,error}=await db.from('system_discount_codes').insert({
-        offer:offer.value,setup_cents:Math.round(price.valueAsNumber*100),expires_on:expiry.value
+        offer:offer.value,setup_cents:discountedCents(),expires_on:expiry.value
       }).select('code,offer,setup_cents,expires_on').single();
       if(error)throw error;
       list.firstChild.after(showCode(row));status.textContent='Code generated. It is ready to use at checkout.';
