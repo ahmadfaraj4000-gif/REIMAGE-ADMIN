@@ -1,3 +1,4 @@
+import {pageNavigation} from './pagination.js';
 import {element,field,money} from './project-tracker.js';
 
 const modes={dollars:'Dollar amount off',percent:'Percentage off',final:'Set final price'};
@@ -97,10 +98,15 @@ export async function renderSystemDiscounts(db){
     block.append(element('strong',codeTitle(row,catalog)),element('p','Valid through '+row.expires_on+' (Eastern time)'),code,copy);
     return block;
   }
-  list.append(element('h2','Generated codes'));
-  const saved=await db.from('system_discount_codes').select(columns).order('created_at',{ascending:false}).limit(100);
-  if(saved.error)status.textContent='Unable to load previously generated codes.';
-  else for(const row of saved.data)list.append(showCode(row));
+  let listVersion=0;
+  async function showCodes(page){
+    const version=++listVersion,size=10;
+    const saved=await db.from('system_discount_codes').select(columns).order('created_at',{ascending:false}).order('code').range(page*size,(page+1)*size);
+    if(version!==listVersion || !list.isConnected)return;
+    if(saved.error){status.textContent='Unable to load previously generated codes.';return;}
+    list.replaceChildren(element('h2','Generated codes'),...saved.data.slice(0,size).map(showCode),pageNavigation('Discount code pages',page,saved.data.length>size,showCodes));
+  }
+  await showCodes(0);
   generate.disabled=false;
   form.onsubmit=async e=>{
     e.preventDefault();update();if(generate.disabled || !form.reportValidity())return;
@@ -110,7 +116,7 @@ export async function renderSystemDiscounts(db){
         discount_kind:kind(),discount_units:units(),expires_on:expiry.value
       }).select(columns).single();
       if(error)throw error;
-      list.firstChild.after(showCode(row));status.textContent='Code generated. It is ready to use at checkout.';
+      await showCodes(0);status.textContent='Code generated. It is ready to use at checkout.';
     }catch{status.textContent='Unable to generate a code. Check the discount and expiration date.';}
     finally{generate.disabled=false;}
   };

@@ -1,3 +1,4 @@
+import {pageNavigation} from './pagination.js';
 import {element,field,money,tracker,updateProject,billing,isMidpoint,reviewLabel} from './project-tracker.js';
 
 export async function renderSystemProjects(db,page=0){
@@ -69,14 +70,8 @@ export async function renderSystemProjects(db,page=0){
    }
    panel.append(card);
  }
- if(page || rows.length>pageSize){
-   const nav=element('nav',null,'project-pager');nav.setAttribute('aria-label','Project pages');
-   for(const [label,destination,disabled] of [['Previous',page-1,page===0],['Next',page+1,rows.length<=pageSize]]){
-     const button=element('button',label,'btn btn-light');button.disabled=disabled;
-     button.onclick=async()=>{await renderSystemProjects(db,destination);document.querySelector('#contentArea h1')?.scrollIntoView();};
-     if(label==='Next')nav.append(element('span','Page '+(page+1)));
-     nav.append(button);
-   }
-   panel.append(nav);
- }
+ panel.append(pageNavigation('Project pages',page,rows.length>pageSize,async destination=>{
+   await renderSystemProjects(db,destination);
+   document.querySelector('#contentArea h1')?.scrollIntoView();
+ }));
 }

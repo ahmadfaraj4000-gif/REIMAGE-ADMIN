@@ -1,3 +1,4 @@
+import {pageNavigation} from './pagination.js';
 export const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 export const date = value => new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'America/New_York'}).format(new Date(value));
 export const marketing = o => ['growth-foundation','full-scale'].includes(o.offer);
@@ -28,11 +29,12 @@ export async function renderCustomers(db){
     }
     if(data.length<500)break;
   }
+  let page=0;
   function show(){
     list.replaceChildren();
     const term=search.value.trim().toLowerCase();
-    for(const [email,orders] of customers){
-      if(!orders.some(o=>[email,o.buyer_name,o.business_name].join(' ').toLowerCase().includes(term)))continue;
+    const matches=[...customers].filter(([email,orders])=>orders.some(o=>[email,o.buyer_name,o.business_name].join(' ').toLowerCase().includes(term)));
+    for(const [email,orders] of matches.slice(page*10,(page+1)*10)){
       const first=orders[0];
       const detail=document.createElement('details');
       detail.className='info-box';
@@ -51,7 +53,8 @@ export async function renderCustomers(db){
       list.append(detail);
     }
     status.textContent=list.childElementCount?'':term?'No matching customers.':'Customers appear here after a paid online purchase.';
+    list.append(pageNavigation('Customer pages',page,matches.length>(page+1)*10,n=>{page=n;show();}));
   }
-  search.oninput=show;
+  search.oninput=()=>{page=0;show();};
   show();
 }

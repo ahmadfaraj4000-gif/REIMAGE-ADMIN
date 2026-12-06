@@ -84,3 +84,4 @@ body .topbar {background:white!important;box-shadow:none!important;border-color:
  .compact .side-brand img {width:44px;height:48px}
  .compact .admin-side :is(.tab,.side-control) {justify-content:center;padding:10px 0}
 }
+.project-pager[hidden]{display:none}

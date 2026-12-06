@@ -1,18 +1,19 @@
+import {pageNavigation} from './pagination.js';
 import { date, money, marketing, listingStatus } from './customers.js';
-export async function renderPurchases(db) {
+export async function renderPurchases(db,page=0) {
   const area = document.getElementById('contentArea');
   area.innerHTML = '<section class="table-card"><div class="table-head"><h2>Online purchases</h2></div><div class="detail-body" aria-live="polite">Loading purchases…</div></section>';
   const body = area.querySelector('.detail-body');
-  const orders=[];
-  for(let offset=0; ;offset+=500){
-    const {data,error}=await db.from('store_orders').select('*,store_history(stage,note,changed_at)').order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+  const size=10,offset=page*size;
+  let orders=[];
+  {
+    const {data,error}=await db.from('store_orders').select('*,store_history(stage,note,changed_at)').order('created_at',{ascending:false}).order('id').range(offset,offset+size);
     if(!body.isConnected)return;
     if(error){body.textContent=error.message;return;}
-    orders.push(...data);
-    if(data.length<500)break;
+    orders=data;
   }
   body.textContent = orders.length ? '' : 'Paid purchases will appear here.';
-  for (const order of orders) {
+  for (const order of orders.slice(0,size)) {
     const form = document.createElement('form');
     form.className = 'info-box';
     form.innerHTML = '<h3></h3><p></p><p class="delivery"></p><ol class="purchase-progress"></ol><label>Project stage<select></select></label><label>Customer update<textarea maxlength="2000"></textarea></label><button class="btn btn-primary">Save progress</button><span role="status"></span>';
@@ -53,7 +54,7 @@ export async function renderPurchases(db) {
       form.querySelector('button').disabled = true;
       const {error} = await db.rpc('store_update_progress',{order_id:order.id,previous_update:order.updated_at,next_stage:Number(select.value),customer_note:note.value});
       if (error) { form.querySelector('[role=status]').textContent = error.message; form.querySelector('button').disabled = false; }
-      else if(body.isConnected) await renderPurchases(db);
+      else if(body.isConnected) await renderPurchases(db,page);
     };
     if(order.offer.startsWith('discover') && order.stage>=2 && order.stage<4){
       const details=document.createElement('p');
@@ -69,7 +70,7 @@ export async function renderPurchases(db) {
         const result=await db.rpc('store_prepare_listing',{order_key:order.id,business_key:listing.value||null});
         if(result.error){ form.querySelector('[role=status]').textContent=result.error.message;publish.disabled=false;return; }
 
-        if(body.isConnected) await renderPurchases(db);
+        if(body.isConnected) await renderPurchases(db,page);
       };
       form.append(listing,publish);
     }
@@ -87,4 +88,5 @@ export async function renderPurchases(db) {
     } else form.append(history);
     body.append(form);
   }
+  body.append(pageNavigation('Purchase pages',page,orders.length>size,n=>renderPurchases(db,n)));
 }
