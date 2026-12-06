@@ -1,9 +1,10 @@
-import {createElement,Users,PanelsTopLeft,TicketPercent,ShoppingBag,Receipt,Package,List,CalendarDays,MessagesSquare,Contact,Mail,Video,FileText,QrCode,Compass,PanelLeftClose,PanelLeftOpen,LogOut,Menu} from 'lucide';
-const navIcons={customers:Users,projects:PanelsTopLeft,discounts:TicketPercent,purchases:ShoppingBag,orders:Receipt,products:Package,list:List,calendar:CalendarDays,messages:MessagesSquare,sales:Contact,crm:Mail,video:Video,invoice:FileText,qr:QrCode,marketplace:Compass};
+import {createElement,Wrench,Users,PanelsTopLeft,TicketPercent,ShoppingBag,Receipt,Package,List,CalendarDays,MessagesSquare,Contact,Mail,Video,FileText,QrCode,Compass,PanelLeftClose,PanelLeftOpen,LogOut,Menu} from 'lucide';
+const navIcons={maintenance:Wrench,customers:Users,projects:PanelsTopLeft,discounts:TicketPercent,purchases:ShoppingBag,orders:Receipt,products:Package,list:List,calendar:CalendarDays,messages:MessagesSquare,sales:Contact,crm:Mail,video:Video,invoice:FileText,qr:QrCode,marketplace:Compass};
 function navIcon(icon){
   const svg=createElement(icon);svg.setAttribute('aria-hidden','true');svg.setAttribute('width','19');svg.setAttribute('height','19');return svg;
 }
 import {renderSystemDiscounts} from './system-discounts.js';
+import {renderMaintenance} from './maintenance.js';
 import {renderSystemProjects} from './system-projects.js';
 import { renderSystemFeature } from './system-feature.js';
 import { openProjects } from './contract-projects.js';
@@ -29,7 +30,7 @@ let requests = [];
 let requestMessages = {};
 let selectedId = null;
 const requestedView = new URLSearchParams(location.search).get('view');
-let activeView = ['discounts','projects','purchases','customers'].includes(requestedView) ? requestedView : 'list';
+let activeView = ['maintenance','discounts','projects','purchases','customers'].includes(requestedView) ? requestedView : 'list';
 let filters = { search: '', service: 'all', status: 'all' };
 let calViewDate = new Date();
 let selectedCalDate = new Date().toISOString().slice(0,10);
@@ -158,6 +159,7 @@ async function renderAdmin(){
         <nav class="side-links" id="sideLinks" aria-label="Admin sections">
           <button class="tab ${activeView === 'customers' ? 'active' : ''}" data-view="customers" title="Customers" aria-label="Customers"><span class="nav-label">Customers</span></button>
           <button class="tab ${activeView === 'projects' ? 'active' : ''}" data-view="projects" title="System projects" aria-label="System projects"><span class="nav-label">System projects</span></button>
+          <button class="tab ${activeView === 'maintenance' ? 'active' : ''}" data-view="maintenance" title="Maintenance requests" aria-label="Maintenance requests"><span class="nav-label">Maintenance requests</span></button>
           <button class="tab ${activeView === 'discounts' ? 'active' : ''}" data-view="discounts" title="Discount codes" aria-label="Discount codes"><span class="nav-label">Discount codes</span></button>
           <button class="tab ${activeView === 'purchases' ? 'active' : ''}" data-view="purchases" title="Online Purchases" aria-label="Online Purchases"><span class="nav-label">Online Purchases</span></button>
           <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders" title="Orders" aria-label="Orders"><span class="nav-label">Orders</span></button>
@@ -250,6 +252,7 @@ async function renderAdmin(){
   bindTopEvents();
   if (activeView === 'customers') { await renderCustomers(supabase); return; }
   if(activeView==='discounts'){await renderSystemDiscounts(supabase);return;}
+  if(activeView==='maintenance'){await renderMaintenance(supabase);return;}
   if(activeView==='projects'){await renderSystemProjects(supabase);return;}
   if (activeView === 'purchases') { await renderPurchases(supabase); return; }
   if(["orders","products"].includes(activeView)){ renderStats(); await renderTerminal(activeView, supabase); return; }
@@ -292,6 +295,7 @@ function bindTopEvents(){
   document.getElementById('refreshBtn').addEventListener('click', () => {
     if(activeView === 'customers'){ renderCustomers(supabase); return; }
     if(activeView==='discounts'){renderSystemDiscounts(supabase);return;}
+    if(activeView==='maintenance'){renderMaintenance(supabase);return;}
     if(activeView==='projects'){renderSystemProjects(supabase);return;}
     if(activeView === 'purchases'){ renderPurchases(supabase); return; }
     if(['orders','products'].includes(activeView)){ renderTerminal(activeView, supabase); return; }

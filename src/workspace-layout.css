@@ -38,3 +38,10 @@
 .project-ledger>div{display:grid;gap:4px;padding:14px 18px;background:#f7fafc}
 .project-ledger span,.demo-note small{font-size:.85rem;color:#486076}
 .demo-note{padding:12px 0;border-bottom:1px solid #d9e3ed}.demo-note small{display:block}.demo-note p{white-space:pre-wrap}
+.maintenance-filters,.maintenance-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.maintenance-filters [aria-pressed=true]{background:#103d69;color:white;border-color:#103d69}
+.maintenance-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;align-items:start}
+.maintenance-admin-ticket{min-width:0;overflow-wrap:anywhere;padding:clamp(18px,2vw,28px);background:white;border:1px solid #d3deea;border-radius:14px}
+.maintenance-admin-ticket header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.maintenance-admin-ticket header p,.maintenance-admin-ticket small{color:#4b6376}.maintenance-admin-ticket h3{margin-top:20px}
+.maintenance-description{white-space:pre-wrap;margin:8px 0 14px}.maintenance-actions{margin-bottom:0}
