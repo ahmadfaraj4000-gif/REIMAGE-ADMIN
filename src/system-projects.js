@@ -95,8 +95,11 @@ export async function renderSystemProjects(db,page=0,archived=false){
      identity.append(contact);
    }
    if(p.follow_up_due)next.append(element('strong','Personal follow-up due · Contact the customer about this outstanding step.'));
-   if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
-   if(p.step===2)button(next,'Start build',()=>advance('build'));
+   function primaryStep(label,run){
+     button(next,label,run).classList.add('project-primary-action');
+   }
+   if(p.step===1)primaryStep('Start onboarding',()=>advance('start'));
+   if(p.step===2)primaryStep('Start build',()=>advance('build'));
    const firstInstallment=p.step===3 && p.approved_reviews===0 && isMidpoint(p) && p.demo_delivery_payment;
    const sendDemo=async(link,note='')=>{
      if(firstInstallment && !await confirmProjectAction('Confirm project update',p.demo?'This practice step simulates a demo email and a second-payment request.':name+' will receive an email with the demo link and a request for the second 30% payment ('+money(Math.round(p.setup_cents*.3))+' before tax). '+(p.charge_authorized?'The customer authorized collection from their saved card.':'The email includes a link to pay in the client portal.'),p.demo?'Simulate update':'Send demo and payment request'))return;
@@ -106,10 +109,10 @@ export async function renderSystemProjects(db,page=0,archived=false){
    if(p.step===3){
      const preview=field(next,reviewLabel(p)+' link · Website or GitHub repository');preview.type='url';preview.placeholder='https://…';preview.value=p.demo?'https://reimagebs.com':'';
      if(firstInstallment)next.append(element('p','Sending this first demo makes the second installment of '+money(Math.round(p.setup_cents*.3))+' before tax due.'));
-     button(next,firstInstallment?'Send demo and request 30%':reviewLabel(p)==='Final approval'?'Send website for final approval':'Send '+reviewLabel(p).toLowerCase()+' to customer',()=>sendDemo(preview.value.trim()));
+     primaryStep(firstInstallment?'Send demo and request 30%':reviewLabel(p)==='Final approval'?'Send website for final approval':'Send '+reviewLabel(p).toLowerCase()+' to customer',()=>sendDemo(preview.value.trim()));
    }
    if(p.step===4 && p.demo){
-     button(next,'Simulate customer approval',async()=>{
+     primaryStep('Simulate customer approval',async()=>{
        const final=p.approved_reviews+1===p.review_path.length;
        if(p.setup_plan!=='full' && (final || (isMidpoint(p) && p.approved_reviews===0)) &&
           !await confirmProjectAction('Confirm project update','This practice approval previews the '+(final?'final':'second')+' payment email. No email or charge will be sent.','Simulate approval'))return;
@@ -118,7 +121,7 @@ export async function renderSystemProjects(db,page=0,archived=false){
      button(next,'Simulate revision request',()=>advance('revise',{message:'Please update the homepage headline.'}));
    }
    if(p.step===5 && (p.charge_authorized || p.demo)){
-     button(next,isMidpoint(p)?'Charge saved card · Second payment':'Charge saved card · Final payment',async()=>{
+     primaryStep(isMidpoint(p)?'Charge saved card · Second payment':'Charge saved card · Final payment',async()=>{
        const quote=p.demo?{total:p.setup_plan==='40-30-30'?Math.round(p.balance_cents/2):p.balance_cents}:await billing(db,p,'quote');
        if(quote.paid)return refresh();
        if(!confirm('Charge '+money(quote.total)+' to '+(p.demo?'the practice card (simulation only)?':'the customer’s authorized deposit card for this installment?')))return;
@@ -130,7 +133,7 @@ export async function renderSystemProjects(db,page=0,archived=false){
    if(p.step===5 && !p.demo)button(next,'Check payment status',async()=>{const r=await billing(db,p,'sync');if(r.paid)await refresh();else status.textContent='Awaiting installment payment.';});
    if(p.step===6){
      const live=field(next,'Live website address');live.type='url';live.placeholder='https://your-business.com';
-     button(next,'Confirm domain connected and launch',async()=>{
+     primaryStep('Confirm domain connected and launch',async()=>{
        if(p.demo)return advance('practice_launch');
        if(!live.value.trim() || !live.checkValidity() || !live.value.startsWith('https://'))throw new Error('Enter the live HTTPS website address.');
        if(confirm('Confirm the website is live on the customer’s domain?')){await billing(db,p,'launch',undefined,live.value.trim());await refresh();}

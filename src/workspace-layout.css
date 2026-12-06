@@ -65,8 +65,13 @@
 .system-tracker .project-preview-link{display:inline-flex;align-items:center;min-height:40px;text-decoration:none;font-weight:600;font-size:.9rem}
 .system-tracker .project-preview-link:hover{text-decoration:underline}
 .system-tracker .project-step-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.system-tracker .project-step-controls>button{margin:0;min-height:42px}
-.system-tracker .project-step-controls>button+button{background:white;color:#12395e;border-color:#b8c9d8}
+.system-tracker .project-step-controls>button,.system-tracker .project-section-body>button{background:#fff;color:#354e65;border-color:#aabaca;font-weight:600}
+.system-tracker .project-step-controls>button{margin:0;min-height:44px}
+.system-tracker .project-step-controls>button.project-primary-action{background:#0864c5;color:#fff;border-color:#0864c5}
+.system-tracker .project-step-controls>button.project-primary-action:hover{background:#074f9d;border-color:#074f9d}
+.system-tracker .project-step-controls>button:not(.project-primary-action):hover,.system-tracker .project-section-body>button:hover{background:#edf2f7}
+.system-tracker .project-step-head .project-preview-link{color:#435970}
+#contentArea nav[aria-label="Project views"] button[aria-pressed=true]{background:#e8f1fb;color:#133e6c;border-color:#afc8e2;font-weight:650}
 @media(max-width:600px){.project-card-head{gap:10px}.project-step-head{flex-direction:column;align-items:flex-start!important;gap:2px}.project-step-controls>button{width:100%}}
 .practice-email-log{max-height:82dvh;overflow:auto;overflow-wrap:anywhere}.practice-email-log .project-event{padding:16px 0;border-top:1px solid #d3deea}.practice-email-log .project-event h3{margin:0 0 4px}.practice-email-log .project-event p{margin:8px 0}
 

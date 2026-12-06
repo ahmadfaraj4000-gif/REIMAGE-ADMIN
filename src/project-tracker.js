@@ -95,6 +95,7 @@ export function tracker(p,events){
    b.onclick=async()=>{if(card.getAttribute('aria-busy')==='true')return;card.setAttribute('aria-busy','true');b.disabled=true;status.textContent='';
     try{await fn();}catch(e){status.textContent=e.message||'Unable to save. Refresh and try again.';}
     finally{card.removeAttribute('aria-busy');b.disabled=false;}};
+   return b;
  }
  return {card,next,status,history,button};
 }
