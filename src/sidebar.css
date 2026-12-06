@@ -15,7 +15,7 @@
 .purchase-progress li {padding:.45rem .75rem;background:#f3f6fa;border-radius:1rem;color:#5f6f82}
 .purchase-progress li.done {background:#e9f2ff;color:#064689}
 .purchase-progress li[aria-current=step] {outline:2px solid #076fd9}
-@media(max-width:760px){
+@media(max-width:900px){
  .admin-shell,.admin-shell.compact {display:block}
  .admin-side {display:none;height:auto;max-height:65dvh;position:static}
  .admin-shell.drawer-open .admin-side {display:block;position:fixed;inset:90px auto auto 12px;z-index:50;width:min(270px,90vw);border-radius:14px}
@@ -54,11 +54,11 @@ body .topbar {background:white!important;box-shadow:none!important;border-color:
 .admin-shell.compact .admin-side { visibility: hidden; padding: 0; }
 .admin-shell.compact .side-open { display: inline-block; }
 #terminal-body > p + button, .orders-heading > p + button { margin-top: 20px; }
-@media(min-width:761px) {
+@media(min-width:901px) {
   .admin-shell { --admin-scale: 1.1; zoom: var(--admin-scale); min-height: calc(100dvh / var(--admin-scale)); }
   .admin-side { height: calc(100dvh / var(--admin-scale)); }
 }
-@media(max-width:760px) {
+@media(max-width:900px) {
   .admin-shell .side-open { display: inline-block; }
   .admin-shell .admin-side { display: none; }
   .admin-shell.drawer-open .admin-side {
@@ -77,7 +77,7 @@ body .topbar {background:white!important;box-shadow:none!important;border-color:
 .admin-side .tab svg {flex:none}
 .admin-side .tab {font-size:.88rem}
 .project-pager {display:flex;align-items:center;justify-content:flex-end;gap:16px;margin:20px 0}
-@media(min-width:761px){
+@media(min-width:901px){
  .admin-shell.compact {grid-template-columns:72px minmax(0,1fr)}
  .admin-shell.compact .admin-side {visibility:visible;padding:16px 8px}
  .admin-shell.compact .side-open {display:none}
@@ -85,3 +85,25 @@ body .topbar {background:white!important;box-shadow:none!important;border-color:
  .compact .admin-side :is(.tab,.side-control) {justify-content:center;padding:10px 0}
 }
 .project-pager[hidden]{display:none}
+.drawer-shade{display:none}
+@media(max-width:900px){
+ body:has(.admin-shell.drawer-open){overflow:hidden}
+ .drawer-open .drawer-shade{display:block;position:fixed;inset:0;background:#07142680;z-index:90}
+ .admin-shell.drawer-open .admin-side{z-index:91;padding-top:max(12px,env(safe-area-inset-top))}
+ .admin-shell .topbar .brand span{display:inline;font-size:1rem}.admin-shell .side-open{display:grid;place-items:center;padding:8px;width:44px;border-radius:10px;border:0;background:#edf2f7}
+ .admin-shell .main{padding:16px 12px!important;min-width:0}
+ .admin-shell .system-tracker{padding:14px}.admin-shell .system-tracker .milestone{flex-wrap:wrap}.admin-shell .system-tracker .milestone strong{flex:1;min-width:70px}
+ .admin-shell :is(.customer-order,.info-box,.project-event,.system-tracker h2){overflow-wrap:anywhere}
+ .admin-shell :is(.table-wrap,.orders-table-wrap,.side-links){overscroll-behavior:contain}
+ .admin-shell :is(.system-tracker button,.system-tracker summary,.pos-add,.project-pager button,.side-control,.btn){min-height:44px}
+ .admin-shell .pos-add{min-width:44px}.admin-shell .discount-fields input{min-width:0;font-size:16px}
+ .admin-shell .main :is(.detail-grid,.toolbar,.leads-layout,.calendar-view)>*{min-width:0}
+ .admin-shell .project-pager{justify-content:center}
+}
+
+@media(max-width:650px){
+ article.system-tracker:has(>.next-action){display:flex;flex-direction:column}
+ article.system-tracker>.next-action{margin-top:14px}
+ article.system-tracker>.project-milestones{order:1}
+ article.system-tracker>.next-action~*{order:2}
+}

@@ -146,7 +146,7 @@ async function handleLogin(e){
   }
 }
 
-const mobileNavigation = window.matchMedia('(max-width: 760px)');
+const mobileNavigation = window.matchMedia('(max-width: 900px)');
 
 async function renderAdmin(){
   app.innerHTML = `
@@ -173,6 +173,7 @@ async function renderAdmin(){
         </nav>
         <button class="side-control side-logout" id="signOutBtn" aria-label="Log out" title="Log out"><span class="nav-label">Log out</span></button>
       </aside>
+      <div class="drawer-shade" aria-hidden="true"></div>
       <header class="topbar">
         <div class="brand"><button class="side-open" id="navOpen" aria-controls="sideLinks">Menu</button><span>Admin Portal</span>
         </div>
@@ -213,6 +214,10 @@ async function renderAdmin(){
   shell.querySelector('#navOpen').setAttribute('aria-label','Open navigation');
   const mobile = mobileNavigation;
   function syncNav() {
+    if(!mobile.matches)shell.classList.remove('drawer-open');
+    const modal=mobile.matches && shell.classList.contains('drawer-open');
+    shell.querySelector('.topbar').inert=modal;
+    shell.querySelector('.main').inert=modal;
     const expanded = mobile.matches ? shell.classList.contains('drawer-open') : localStorage.getItem('admin-nav') !== 'compact';
     shell.classList.toggle('compact', !mobile.matches && !expanded);
     const label=mobile.matches?'Close menu':expanded?'Collapse sidebar':'Expand sidebar';
@@ -231,8 +236,14 @@ async function renderAdmin(){
   const opener = document.getElementById('navOpen');
   opener.onclick = () => { toggle.onclick(); toggle.focus(); };
   toggle.addEventListener('click', () => {if(mobile.matches && !shell.classList.contains('drawer-open'))opener.focus();});
+  shell.querySelector('.drawer-shade').onclick=()=>{shell.classList.remove('drawer-open');syncNav();opener.focus();};
   mobile.onchange = () => { if (shell.isConnected) syncNav(); else mobile.onchange = null; };
   shell.onkeydown = event => {
+    if(event.key==='Tab' && shell.classList.contains('drawer-open')){
+      const last=shell.querySelector('#signOutBtn');
+      if(event.shiftKey && document.activeElement===toggle){event.preventDefault();last.focus();}
+      else if(!event.shiftKey && document.activeElement===last){event.preventDefault();toggle.focus();}
+    }
     if(event.key === 'Escape' && shell.classList.contains('drawer-open')) { shell.classList.remove('drawer-open'); syncNav(); opener.focus(); }
   };
   bindTopEvents();
