@@ -23,9 +23,9 @@ export async function renderMaintenance(db,filter='Open',page=0){
    const header=element('header'),name=element('div');name.append(element('h2',o.business_name||p.title),element('p',[o.buyer_name,o.email,p.title].filter(Boolean).join(' · ')));
    header.append(name,element('span',r.status,'project-plan'));card.append(header,element('h3',r.category),element('p',r.description,'maintenance-description'),element('small',new Date(r.created_at).toLocaleString()));
    const actions=element('div',null,'maintenance-actions');card.append(actions);
-   const options=r.status==='Open'?[['Start work','In progress'],['Mark resolved','Resolved']]:r.status==='In progress'?[['Mark resolved','Resolved']]:[['Reopen request','Open']];
+   const options=r.status==='Open'?[['Mark resolved','Resolved'],['Start work','In progress']]:r.status==='In progress'?[['Mark resolved','Resolved']]:[['Reopen request','Open']];
    for(const [label,value] of options){
-     const b=element('button',label,'btn btn-light');b.type='button';
+     const b=element('button',label,value==='Resolved'?'btn btn-primary':'btn btn-light');b.type='button';
      b.onclick=async()=>{
        for(const el of actions.children)el.disabled=true;
        const {error}=await db.rpc('system_maintenance_status',{request_id:r.id,previous:r.status,next_status:value});
