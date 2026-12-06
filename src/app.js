@@ -1,3 +1,4 @@
+import {confirmProjectAction,showPortalNotice} from './project-confirm.js';
 import {createElement,Wrench,Users,PanelsTopLeft,TicketPercent,ShoppingBag,Receipt,Package,List,CalendarDays,MessagesSquare,Contact,Mail,Video,FileText,QrCode,Compass,PanelLeftClose,PanelLeftOpen,LogOut,Menu} from 'lucide';
 const navIcons={maintenance:Wrench,customers:Users,projects:PanelsTopLeft,discounts:TicketPercent,purchases:ShoppingBag,orders:Receipt,products:Package,list:List,calendar:CalendarDays,messages:MessagesSquare,sales:Contact,crm:Mail,video:Video,invoice:FileText,qr:QrCode,marketplace:Compass};
 function navIcon(icon){
@@ -1355,7 +1356,7 @@ function bindDetailEvents(){
 
   if(del){
     del.addEventListener('click', async () => {
-      if(!confirm('Delete this submission?')) return;
+      if(!await confirmProjectAction('Delete submission?','This permanently removes the selected submission.','Delete submission',true)) return;
 
       const { error } = await supabase
         .from('start_requests')
@@ -1363,7 +1364,7 @@ function bindDetailEvents(){
         .eq('id', Number(del.dataset.id));
 
       if(error){
-        alert(error.message);
+        await showPortalNotice('Could not delete submission',error.message);
       } else {
         selectedId = null;
         await loadRequests();
@@ -2106,7 +2107,7 @@ function openCalendarRequestModal(r){
   });
 
   document.getElementById('modalDeleteBtn').addEventListener('click', async () => {
-    if(!confirm('Delete this submission?')) return;
+    if(!await confirmProjectAction('Delete submission?','This permanently removes the selected submission.','Delete submission',true)) return;
 
     const { error } = await supabase
       .from('start_requests')
@@ -2114,7 +2115,7 @@ function openCalendarRequestModal(r){
       .eq('id', r.id);
 
     if(error){
-      alert(error.message);
+      await showPortalNotice('Could not delete submission',error.message);
       return;
     }
 
@@ -2449,7 +2450,7 @@ async function saveDynamicQr(e){
 
 async function deleteDynamicQr(){
   const selected = selectedDynamicQr();
-  if(!selected || !confirm(`Delete dynamic QR "${selected.title}"? Printed codes for this slug will stop working.`)) return;
+  if(!selected || !await confirmProjectAction('Delete dynamic QR code?',`Printed codes for "${selected.title}" will stop working.`,'Delete QR code',true)) return;
 
   const notice = document.getElementById('qrNotice');
   notice.className = 'notice show';
@@ -2470,8 +2471,8 @@ async function deleteDynamicQr(){
   await renderQrView();
 }
 
-function clearDynamicQrForm(){
-  if(hasUnsavedDynamicQrChanges() && !confirmClearQr()) return;
+async function clearDynamicQrForm(){
+  if(hasUnsavedDynamicQrChanges() && !await confirmClearQr()) return;
 
   selectedDynamicQrId = null;
   qrData.fileName = 'reimage-qr-code';
@@ -2498,7 +2499,7 @@ function hasUnsavedDynamicQrChanges(){
 }
 
 function confirmClearQr(){
-  return confirm('You have unsaved QR details. Click Cancel to save first, or OK to clear them.');
+  return confirmProjectAction('Discard QR changes?','Your unsaved QR details will be cleared.','Discard changes',true);
 }
 
 function clearQrCanvas(){
@@ -2949,8 +2950,8 @@ function removeInvoiceItem(id){
   renderInvoiceView();
 }
 
-function clearReimageInvoice(){
-  if(!confirm('Clear this invoice draft?')) return;
+async function clearReimageInvoice(){
+  if(!await confirmProjectAction('Clear invoice draft?','The current draft and its line items will be cleared.','Clear draft',true)) return;
 
   invoiceData = createBlankInvoice();
   invoiceItems = [createInvoiceItem(DEFAULT_INVOICE_SERVICE)];
@@ -3448,7 +3449,7 @@ function bindSalesTeamEvents(){
 
 async function reinstateSalesExam(userId){
   if(!userId){
-    alert('This applicant does not have a linked portal user yet.');
+    await showPortalNotice('Portal account required','This applicant does not have a linked portal user yet.');
     return;
   }
 
@@ -3464,7 +3465,7 @@ async function reinstateSalesExam(userId){
     .in('status', ['submitted','timed_out','in_progress']);
 
   if(error){
-    alert(error.message);
+    await showPortalNotice('Could not reset exam',error.message);
     return;
   }
 
@@ -3506,7 +3507,7 @@ async function saveSalesAdminNotes(id){
 
 async function assignSalesLead(profileId){
   if(!profileId){
-    alert('Accept or activate the applicant before assigning leads.');
+    await showPortalNotice('Lead assignment unavailable','Accept or activate the applicant before assigning leads.');
     return;
   }
 

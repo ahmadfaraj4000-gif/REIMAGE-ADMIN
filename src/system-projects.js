@@ -124,7 +124,7 @@ export async function renderSystemProjects(db,page=0,archived=false){
      primaryStep(isMidpoint(p)?'Charge saved card · Second payment':'Charge saved card · Final payment',async()=>{
        const quote=p.demo?{total:p.setup_plan==='40-30-30'?Math.round(p.balance_cents/2):p.balance_cents}:await billing(db,p,'quote');
        if(quote.paid)return refresh();
-       if(!confirm('Charge '+money(quote.total)+' to '+(p.demo?'the practice card (simulation only)?':'the customer’s authorized deposit card for this installment?')))return;
+       if(!await confirmProjectAction(p.demo?'Simulate card payment?':'Charge saved card?',name+' · '+(isMidpoint(p)?'Second payment':'Final payment')+'. '+(p.demo?'This simulates a payment of '+money(quote.total)+'.':'This charges '+money(quote.total)+' to the authorized deposit card.'),p.demo?'Simulate payment':'Charge '+money(quote.total)))return;
        if(p.demo)return advance(isMidpoint(p)?'practice_midpoint':'practice_pay');
        const result=await billing(db,p,'charge',quote.total);
        if(result.paid)return refresh();status.textContent=result.message || 'Awaiting payment confirmation.';
@@ -136,7 +136,7 @@ export async function renderSystemProjects(db,page=0,archived=false){
      primaryStep('Confirm domain connected and launch',async()=>{
        if(p.demo)return advance('practice_launch');
        if(!live.value.trim() || !live.checkValidity() || !live.value.startsWith('https://'))throw new Error('Enter the live HTTPS website address.');
-       if(confirm('Confirm the website is live on the customer’s domain?')){await billing(db,p,'launch',undefined,live.value.trim());await refresh();}
+       if(await confirmProjectAction('Confirm website launch?',live.value.trim()+' will be recorded as the live website for '+name+'.','Confirm launch')){await billing(db,p,'launch',undefined,live.value.trim());await refresh();}
      });
    }
    const stepButtons=Array.from(next.querySelectorAll(':scope > button'));
@@ -172,7 +172,10 @@ export async function renderSystemProjects(db,page=0,archived=false){
    if(p.demo){
      const emails=element('button','Practice email history');emails.type='button';
      emails.onclick=()=>{management.open=false;showPracticeEmails(p,trigger);};actions.prepend(emails);
-     button(actions,'Reset practice project',()=>confirm('Reset this practice project and clear its practice updates?') && advance('reset'));
+     button(actions,'Reset practice project',async()=>{
+       management.open=false;trigger.focus();
+       if(await confirmProjectAction('Reset practice project?',p.title+' will return to onboarding and its practice updates will be cleared.','Reset project',true))await advance('reset');
+     });
    }
    if(p.demo)actions.insertBefore(actions.lastChild,actions.querySelector('[data-operation=delete]'));
    panel.append(card);
