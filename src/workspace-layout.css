@@ -48,3 +48,24 @@
 .project-confirm{margin:auto;width:min(460px,calc(100% - 32px));padding:26px;border:1px solid #cad8e5;border-radius:16px;color:#102c48}
 .project-confirm::backdrop{background:#091b32a8}.project-confirm p{margin:14px 0;line-height:1.55}.project-confirm .maintenance-actions{justify-content:flex-end;margin-bottom:0}
 .project-confirm .project-delete{background:#942f36;color:white}.maintenance-admin-ticket+.maintenance-admin-ticket{margin-top:14px}
+
+.project-card-head,.project-step-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px 24px}
+.project-card-head{margin-bottom:18px}.admin-shell .project-card-head>.project-identity{display:grid;gap:6px;min-width:0;margin:0}
+.project-card-head h2,.project-card-head .project-identity p{margin:0;overflow-wrap:anywhere}
+.project-card-head+p:empty,.system-tracker>p[role=status]:empty{display:none}
+.project-card-head details.project-management{position:relative;flex:none;margin:0}
+.project-card-head .project-management>summary{display:flex;align-items:center;justify-content:center;gap:8px;list-style:none;cursor:pointer;padding:0 13px;min-height:42px;border:1px solid #c6d2df;border-radius:9px;color:#16395b;background:white;font-size:.875rem;font-weight:600}
+.project-management>summary::-webkit-details-marker{display:none}
+.project-card-head .project-management>summary::after{content:"";display:block;flex:none;width:14px;height:4px;background:radial-gradient(circle,currentColor 1.5px,transparent 1.7px) left/5px 4px repeat-x}
+.project-management-options{position:absolute;z-index:4;right:0;top:calc(100% + 5px);width:max-content;max-width:80vw;padding:5px;background:white;border:1px solid #d3deea;border-radius:10px;box-shadow:0 8px 24px #172f481c}
+.project-management .project-management-options>button{display:block;width:100%;max-width:none;margin:0;padding:10px 12px;min-height:42px;text-align:left;border:0;border-radius:6px;background:white;color:#17344d;font:inherit;font-size:.9rem;cursor:pointer}
+.project-management-options>button:hover,.project-management-options>button:focus-visible{background:#eef4f9}
+.project-management .project-management-options>[data-operation=delete]{border-top:1px solid #dde4eb;color:#983139}
+.system-tracker .project-step-head{align-items:center;flex-wrap:wrap;margin-bottom:10px}.system-tracker .project-step-head h3{margin:0}
+.system-tracker .project-preview-link{display:inline-flex;align-items:center;min-height:40px;text-decoration:none;font-weight:600;font-size:.9rem}
+.system-tracker .project-preview-link:hover{text-decoration:underline}
+.system-tracker .project-step-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.system-tracker .project-step-controls>button{margin:0;min-height:42px}
+.system-tracker .project-step-controls>button+button{background:white;color:#12395e;border-color:#b8c9d8}
+@media(max-width:600px){.project-card-head{gap:10px}.project-step-head{flex-direction:column;align-items:flex-start!important;gap:2px}.project-step-controls>button{width:100%}}
+.practice-email-log{max-height:82dvh;overflow:auto;overflow-wrap:anywhere}.practice-email-log .project-event{padding:16px 0;border-top:1px solid #d3deea}.practice-email-log .project-event h3{margin:0 0 4px}.practice-email-log .project-event p{margin:8px 0}

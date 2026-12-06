@@ -2,6 +2,35 @@ import {confirmProjectAction} from './project-confirm.js';
 import {pageNavigation} from './pagination.js';
 import {element,field,money,tracker,updateProject,billing,isMidpoint,reviewLabel,currentReview} from './project-tracker.js';
 
+// Close open project menus when focus or a pointer moves outside the control.
+function dismissProjectMenus(event){
+ for(const menu of document.querySelectorAll('details.project-management[open]')){
+   if(!menu.contains(event.target))menu.open=false;
+ }
+}
+document.addEventListener('pointerdown',dismissProjectMenus);
+document.addEventListener('focusin',dismissProjectMenus);
+
+function showPracticeEmails(project,trigger){
+ const dialog=element('dialog',null,'project-confirm practice-email-log');
+ const heading=element('h2','Practice email history');heading.id='practice-email-heading';
+ dialog.setAttribute('aria-labelledby',heading.id);
+ dialog.append(heading,element('p',project.title+' · Simulated messages'));
+ const events=project.system_updates.filter(event=>event.channel!=='portal')
+   .sort((a,b)=>b.created_at.localeCompare(a.created_at));
+ const labels={demo_payment:'Demo sent · Second payment requested',review:'Demo sent for review',payment:'Approval · Payment requested'};
+ if(!events.length)dialog.append(element('p','This project has no simulated emails yet.'));
+ for(const event of events){
+   const row=element('section',null,'project-event');
+   row.append(element('h3',labels[event.mail_kind]||'Project update'),element('small',new Date(event.created_at).toLocaleString()),element('p',event.body));
+   if(event.repo_url)row.append(element('p',event.repo_url));
+   dialog.append(row);
+ }
+ const close=element('button','Close','btn btn-light');close.onclick=()=>dialog.close();
+ dialog.append(close);dialog.addEventListener('close',()=>{dialog.remove();trigger.focus();},{once:true});
+ document.body.append(dialog);dialog.showModal();
+}
+
 export async function renderSystemProjects(db,page=0,archived=false){
  const panel=element('section');panel.append(element('h1','System projects'));
  document.getElementById('contentArea').replaceChildren(panel);
@@ -21,11 +50,18 @@ export async function renderSystemProjects(db,page=0,archived=false){
  if(!rows.length)panel.append(element('p',archived?'No archived projects.':'No active projects.'));
  for(const p of rows){
    const name=p.store_orders?.business_name||p.title;
-   const actions=element('div',null,'maintenance-actions');
+   const management=element('details',null,'project-management');
+   const trigger=element('summary','Actions');
+   trigger.setAttribute('aria-label','Project actions for '+name);
+   const actions=element('div',null,'project-management-options');
+   management.append(trigger,actions);
+   management.onkeydown=e=>{
+     if(e.key==='Escape' && management.open){management.open=false;trigger.focus();}
+   };
    const outcome=element('p');outcome.setAttribute('role','status');
    for(const op of [archived?'restore':'archive','delete']){
      const caption={restore:'Restore project',archive:'Archive project',delete:'Permanently delete'}[op];
-     const control=element('button',caption,'btn btn-light');control.type='button';
+     const control=element('button',caption,'btn btn-light');control.type='button';control.dataset.operation=op;
      control.onclick=async()=>{
        if(op==='delete' && !await confirmProjectAction('Permanently delete project?',name+' · '+p.title+'. This removes the project tracker, updates, demo notes and maintenance requests. Purchase records, signed documents and Stripe billing are retained. This cannot be undone.','Permanently delete',true))return;
        for(const el of actions.children)el.disabled=true;
@@ -35,19 +71,22 @@ export async function renderSystemProjects(db,page=0,archived=false){
      };actions.append(control);
    }
    if(archived){
-     const record=element('article',null,'maintenance-admin-ticket');record.append(element('h2',name),element('p',[p.store_orders?.buyer_name,p.title].filter(Boolean).join(' · ')),element('small','Archived '+new Date(p.archived_at).toLocaleDateString()),actions,outcome);panel.append(record);continue;
+     const record=element('article',null,'maintenance-admin-ticket');const header=element('div',null,'project-card-head');header.append(element('h2',name),management);record.append(header,element('p',[p.store_orders?.buyer_name,p.title].filter(Boolean).join(' · ')),element('small','Archived '+new Date(p.archived_at).toLocaleDateString()),outcome);panel.append(record);continue;
    }
    const {card,next,status,button,history}=tracker(p,p.system_updates);
    const refresh=()=>renderSystemProjects(db,page);
    async function advance(action,options){await updateProject(db,p,action,options);await refresh();}
    const heading=card.querySelector('h2');
+   const header=element('div',null,'project-card-head');
+   const identity=element('header',null,'project-identity');
+   const titleRow=heading.parentElement;
+   titleRow.replaceWith(header);header.append(identity,management);identity.append(titleRow);
+   header.after(outcome);
    if(p.demo){
-     heading.parentElement.after(element('p','Practice mode · Payments and email are simulated.'));
+     identity.append(element('p','Practice mode · Payments and email are simulated.'));
    }else{
      const order=p.store_orders;
      heading.textContent=order.business_name || p.title;
-     const identity=element('header',null,'project-identity');
-     const titleRow=heading.parentElement;titleRow.replaceWith(identity);identity.append(titleRow);
      if(order.buyer_name)identity.append(element('p',order.buyer_name,'project-customer'));
      const contact=element('div',null,'project-contact');
      if(order.email){const email=element('a',order.email);email.href='mailto:'+encodeURIComponent(order.email);contact.append(email);}
@@ -97,6 +136,11 @@ export async function renderSystemProjects(db,page=0,archived=false){
        if(confirm('Confirm the website is live on the customer’s domain?')){await billing(db,p,'launch',undefined,live.value.trim());await refresh();}
      });
    }
+   const stepButtons=Array.from(next.querySelectorAll(':scope > button'));
+   if(stepButtons.length){
+     const controls=element('div',null,'project-step-controls');
+     controls.append(...stepButtons);next.append(controls);
+   }
    const compose=element('details');compose.append(element('summary','Send a project update'));
    const message=field(compose,'Message','textarea');message.maxLength=2000;
    const link=field(compose,'GitHub repository (optional)');link.type='url';link.placeholder='https://github.com/owner/repository';
@@ -118,15 +162,11 @@ export async function renderSystemProjects(db,page=0,archived=false){
    if(!p.system_demo_notes?.length)notes.append(element('p','No demo notes yet.'));
    history.before(notes);
    if(p.demo){
-     for(const event of p.system_updates.filter(e=>e.channel!=='portal')){
-       const preview=element('details');preview.append(element('summary','Preview practice email'));
-       const logo=element('img');logo.src='https://reimagebs.com/assets/reimage-email-logo.png';logo.alt='Reimage';logo.width=96;
-       preview.append(logo,element('h3',p.title),element('p',event.body));if(event.repo_url)preview.append(element('p',event.repo_url));
-       card.append(preview);
-     }
-     button(card,'Reset practice project',()=>confirm('Reset this practice project and clear its practice updates?') && advance('reset'));
+     const emails=element('button','Practice email history');emails.type='button';
+     emails.onclick=()=>{management.open=false;showPracticeEmails(p,trigger);};actions.prepend(emails);
+     button(actions,'Reset practice project',()=>confirm('Reset this practice project and clear its practice updates?') && advance('reset'));
    }
-   const management=element('details');management.append(element('summary','Manage project'),actions,outcome);card.append(management);
+   if(p.demo)actions.insertBefore(actions.lastChild,actions.querySelector('[data-operation=delete]'));
    panel.append(card);
  }
  panel.append(pageNavigation('Project pages',page,offset+rows.length<count,async destination=>{

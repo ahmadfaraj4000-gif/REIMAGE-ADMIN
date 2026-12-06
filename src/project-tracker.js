@@ -72,11 +72,12 @@ export function tracker(p,events){
    6:'The setup balance is paid. Connect the domain and confirm launch.',
    7:'Your website is live.'
  };
- next.append(element('h3',p.step===7?'Live':stages[currentIndex].label),element('p',hints[p.step]));
+ const stepHeader=element('div',null,'project-step-head');stepHeader.append(element('h3',p.step===7?'Live':stages[currentIndex].label));
+ next.append(stepHeader,element('p',hints[p.step]));
  if(p.first_monthly_charge_at)next.append(element('p','First monthly billing date: '+new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(p.first_monthly_charge_at))));
  if(p.step<6 && p.setup_plan!=='full')next.append(element('p','Your website stays on its preview address until the final payment clears.'));
  if(p.step>=4 && p.preview_url && /^https:\/\//.test(p.preview_url)){
-   const a=element('a','Open website preview ↗');a.href=p.preview_url;a.target='_blank';a.rel='noopener noreferrer';next.append(a);
+   const a=element('a','Open website preview','project-preview-link');a.href=p.preview_url;a.target='_blank';a.rel='noopener noreferrer';stepHeader.append(a);
  }
  card.append(next);
  const history=element('details');history.open=true;history.append(element('summary','Project updates'));
