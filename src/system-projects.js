@@ -9,7 +9,7 @@ export async function renderSystemProjects(db,page=0){
  {
    const offset=page*pageSize;
    const {data,error}=await db.from('system_projects').select('*,store_orders(business_name,buyer_name,email,contact_phone),system_updates(*)')
-     .order('demo',{ascending:false}).order('id').range(offset,offset+pageSize);
+     .order('demo',{ascending:true}).order('id').range(offset,offset+pageSize);
    if(!panel.isConnected)return;
    if(error){panel.append(element('p','Project tracker unavailable. Refresh to retry.'));return;}
    rows.push(...data);
@@ -19,11 +19,20 @@ export async function renderSystemProjects(db,page=0){
    const refresh=()=>renderSystemProjects(db,page);
    async function advance(action,options){await updateProject(db,p,action,options);await refresh();}
    const heading=card.querySelector('h2');
-   if(p.store_orders?.business_name){
-     heading.textContent=p.store_orders.business_name;
-     heading.after(element('p',p.title));
+   if(p.demo){
+     heading.after(element('p','Practice mode · Payments and email are simulated.'));
+   }else{
+     const order=p.store_orders;
+     heading.textContent=order.business_name || p.title;
+     const identity=element('header',null,'project-identity');
+     heading.replaceWith(identity);identity.append(heading);
+     if(order.buyer_name)identity.append(element('p',order.buyer_name,'project-customer'));
+     const contact=element('div',null,'project-contact');
+     if(order.email){const email=element('a',order.email);email.href='mailto:'+encodeURIComponent(order.email);contact.append(email);}
+     if(order.contact_phone)contact.append(element('span',order.contact_phone));
+     if(order.business_name)contact.append(element('span',p.title));
+     identity.append(contact);
    }
-   heading.after(element('p',p.demo?'Practice mode · Payments and email are simulated.':[p.store_orders.buyer_name,p.store_orders.email,p.store_orders.contact_phone].filter(Boolean).join(' · ')));
    if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
    if(p.step===2)button(next,'Start build',()=>advance('build'));
    if(p.step===3){

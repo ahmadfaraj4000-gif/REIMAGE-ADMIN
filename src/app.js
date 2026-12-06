@@ -10,6 +10,7 @@ import { openProjects } from './contract-projects.js';
 import { renderTerminal, terminalCallback, clearTerminal } from './terminal.js';
 import './styles.css';
 import './sidebar.css';
+import './workspace-layout.css';
 import { renderCustomers } from './customers.js';
 import { renderPurchases } from './purchases.js';
 import { createClient } from '@supabase/supabase-js';
