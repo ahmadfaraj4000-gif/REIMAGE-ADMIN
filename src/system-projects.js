@@ -161,6 +161,11 @@ export async function renderSystemProjects(db,page=0,archived=false){
    }
    if(!p.system_demo_notes?.length)notes.append(element('p','No demo notes yet.'));
    history.before(notes);
+   for(const section of [compose,notes,history]){
+     section.classList.add('project-section');
+     const body=element('div',null,'project-section-body');
+     body.append(...Array.from(section.children).slice(1));section.append(body);
+   }
    if(p.demo){
      const emails=element('button','Practice email history');emails.type='button';
      emails.onclick=()=>{management.open=false;showPracticeEmails(p,trigger);};actions.prepend(emails);

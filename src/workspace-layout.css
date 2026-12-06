@@ -69,3 +69,13 @@
 .system-tracker .project-step-controls>button+button{background:white;color:#12395e;border-color:#b8c9d8}
 @media(max-width:600px){.project-card-head{gap:10px}.project-step-head{flex-direction:column;align-items:flex-start!important;gap:2px}.project-step-controls>button{width:100%}}
 .practice-email-log{max-height:82dvh;overflow:auto;overflow-wrap:anywhere}.practice-email-log .project-event{padding:16px 0;border-top:1px solid #d3deea}.practice-email-log .project-event h3{margin:0 0 4px}.practice-email-log .project-event p{margin:8px 0}
+
+.system-tracker details.project-section{--section-inset:clamp(14px,2vw,20px);border:1px solid #c6d2df;border-radius:10px}
+.system-tracker details.project-section>summary{padding:10px var(--section-inset);border:0;border-radius:9px}
+.system-tracker details.project-section[open]>summary{border-radius:9px 9px 0 0;box-shadow:inset 0 -1px #dae2ec}
+.project-section-body{padding:16px var(--section-inset);overflow-wrap:anywhere}
+.project-section-body>:first-child{margin-top:0}.project-section-body>:last-child{margin-bottom:0}
+.system-tracker .project-section-body .project-event,.project-section-body .demo-note{display:grid;gap:6px;border:0;padding:0}
+.system-tracker .project-section-body .project-event+.project-event,.project-section-body .demo-note+.demo-note{border-top:1px solid #dae2ec;margin-top:14px;padding-top:14px}
+.project-section-body :is(.project-event,.demo-note) p{margin:0}
+.project-section-body small{color:#50667a}

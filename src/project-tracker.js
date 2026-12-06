@@ -84,7 +84,7 @@ export function tracker(p,events){
  for(const e of [...events].sort((a,b)=>b.created_at.localeCompare(a.created_at))){
    const row=element('div',null,'project-event');row.append(element('small',new Date(e.created_at).toLocaleString()),element('p',e.body));
    if(e.repo_url && /^https:\/\/github\.com\//.test(e.repo_url)){const a=element('a','Open GitHub repository ↗');a.href=e.repo_url;a.rel='noopener noreferrer';a.target='_blank';row.append(a);}
-   if(e.channel!=='portal')row.append(element('small',p.demo?' · Practice email':e.sent_at?' · Email sent':' · Email queued'));
+   if(e.channel!=='portal')row.append(element('small',p.demo?'Practice email':e.sent_at?'Email sent':'Email queued'));
    history.append(row);
  }
  if(!events.length)history.append(element('p','Project updates will appear here.'));
