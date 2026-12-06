@@ -16,3 +16,31 @@
 
 .system-tracker .split-milestones {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));row-gap:14px}
 @media(max-width:650px){.system-tracker .split-milestones{display:flex}}
+
+/* Project disclosures share the same outlined surface as the form controls. */
+.system-tracker details > summary {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:46px;box-sizing:border-box;padding:10px 14px;
+  border:1px solid #c6d2df;border-radius:9px;color:var(--ink);list-style:none;
+}
+.system-tracker details > summary::-webkit-details-marker {display:none}
+.system-tracker details > summary::marker {content:""}
+.system-tracker details > summary::after {
+  content:"";flex:0 0 24px;height:24px;border-radius:50%;
+  background:linear-gradient(currentColor,currentColor) center/10px 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center/1.5px 10px no-repeat,#eaf0f6;color:#123b66;
+}
+.system-tracker details[open] > summary {background:#f5f8fb;border-color:#adbfce}
+.system-tracker details[open] > summary::after {background-size:10px 1.5px,0 0}
+.system-tracker details > summary:focus-visible,.discount-types label:has(:focus-visible) {outline:2px solid #0867a3;outline-offset:3px}
+.discount-manager .discount-types {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;margin:20px 0 12px;border:0;min-width:0}
+.discount-types legend {margin-bottom:8px;font-weight:600}
+.discount-manager .discount-types label {position:relative;margin:0;cursor:pointer}
+.discount-types input {position:absolute;opacity:0;width:1px;height:1px}
+.discount-types span,.discount-fields input {display:flex;align-items:center;box-sizing:border-box;min-height:46px;border:1px solid #a6b1bd;border-radius:8px;padding:10px 14px}
+.discount-types input:checked + span {color:#fff;background:#123b66;border-color:#123b66}
+.discount-fields {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.discount-fields label,.discount-fields input {min-width:0;width:100%}
+.discount-manager .discount-preview>div {padding:8px 0;border-top:1px solid #d9e2eb}
+.discount-preview small {display:block;color:#435968;margin-top:3px}
+@media(max-width:580px){.discount-manager .discount-types,.discount-fields{grid-template-columns:1fr}.discount-fields{gap:0}}
