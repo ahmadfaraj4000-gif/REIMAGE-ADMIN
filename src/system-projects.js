@@ -1,4 +1,4 @@
-import {element,field,money,tracker,updateProject,billing} from './project-tracker.js';
+import {element,field,money,tracker,updateProject,billing,isMidpoint} from './project-tracker.js';
 
 export async function renderSystemProjects(db){
  const panel=element('section');panel.append(element('h1','System projects'));
@@ -19,24 +19,24 @@ export async function renderSystemProjects(db){
    if(p.step===1)button(next,'Start onboarding',()=>advance('start'));
    if(p.step===2)button(next,'Start build',()=>advance('build'));
    if(p.step===3){
-     const preview=field(next,'Preview website URL');preview.type='url';preview.placeholder='https://…';preview.value=p.preview_url || (p.demo?'https://reimagebs.com':'');
-     button(next,'Mark ready for customer review',()=>advance('review',{link:preview.value.trim()}));
+     const preview=field(next,isMidpoint(p)?'Midpoint demo URL':'Completed build URL');preview.type='url';preview.placeholder='https://…';preview.value=p.preview_url || (p.demo?'https://reimagebs.com':'');
+     button(next,isMidpoint(p)?'Send midpoint demo for approval':'Send completed build for approval',()=>advance('review',{link:preview.value.trim()}));
    }
    if(p.step===4 && p.demo){
      button(next,'Simulate customer approval · make payment ready',()=>advance('approve'));
      button(next,'Simulate revision request',()=>advance('revise',{message:'Please update the homepage headline.'}));
    }
    if(p.step===5 && (p.charge_authorized || p.demo)){
-     button(next,'Charge card',async()=>{
-       const quote=p.demo?{total:p.balance_cents}:await billing(db,p,'quote');
+     button(next,isMidpoint(p)?'Collect midpoint payment':'Collect final payment',async()=>{
+       const quote=p.demo?{total:p.setup_plan==='40-30-30'?Math.round(p.balance_cents/2):p.balance_cents}:await billing(db,p,'quote');
        if(quote.paid)return refresh();
-       if(!confirm('Charge '+money(quote.total)+' to '+(p.demo?'the practice card (simulation only)?':'the customer’s authorized deposit card for the approved final balance?')))return;
-       if(p.demo)return advance('practice_pay');
+       if(!confirm('Charge '+money(quote.total)+' to '+(p.demo?'the practice card (simulation only)?':'the customer’s authorized deposit card for this approved installment?')))return;
+       if(p.demo)return advance(isMidpoint(p)?'practice_midpoint':'practice_pay');
        const result=await billing(db,p,'charge',quote.total);
        if(result.paid)return refresh();status.textContent=result.message || 'Awaiting payment confirmation.';
      });
    }else if(p.step===5)next.append(element('p','The customer chose to pay the balance themselves.'));
-   if(p.step===5 && !p.demo)button(next,'Check payment status',async()=>{const r=await billing(db,p,'sync');if(r.paid)await refresh();else status.textContent='Awaiting final payment.';});
+   if(p.step===5 && !p.demo)button(next,'Check payment status',async()=>{const r=await billing(db,p,'sync');if(r.paid)await refresh();else status.textContent='Awaiting installment payment.';});
    if(p.step===6)button(next,'Confirm domain connected and launch',async()=>{
      if(p.demo)return advance('practice_launch');
      if(confirm('Confirm the website is live on the customer’s domain?')){await billing(db,p,'launch');await refresh();}
