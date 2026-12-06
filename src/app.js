@@ -1,3 +1,4 @@
+import {renderSystemDiscounts} from './system-discounts.js';
 import {renderSystemProjects} from './system-projects.js';
 import { renderSystemFeature } from './system-feature.js';
 import { openProjects } from './contract-projects.js';
@@ -22,7 +23,7 @@ let requests = [];
 let requestMessages = {};
 let selectedId = null;
 const requestedView = new URLSearchParams(location.search).get('view');
-let activeView = ['projects','purchases','customers'].includes(requestedView) ? requestedView : 'list';
+let activeView = ['discounts','projects','purchases','customers'].includes(requestedView) ? requestedView : 'list';
 let filters = { search: '', service: 'all', status: 'all' };
 let calViewDate = new Date();
 let selectedCalDate = new Date().toISOString().slice(0,10);
@@ -151,6 +152,7 @@ async function renderAdmin(){
         <nav class="side-links" id="sideLinks" aria-label="Admin sections">
           <button class="tab ${activeView === 'customers' ? 'active' : ''}" data-view="customers" title="Customers" aria-label="Customers"><span class="nav-label">Customers</span></button>
           <button class="tab ${activeView === 'projects' ? 'active' : ''}" data-view="projects" title="System projects" aria-label="System projects"><span class="nav-label">System projects</span></button>
+          <button class="tab ${activeView === 'discounts' ? 'active' : ''}" data-view="discounts" title="Discount codes" aria-label="Discount codes"><span class="nav-label">Discount codes</span></button>
           <button class="tab ${activeView === 'purchases' ? 'active' : ''}" data-view="purchases" title="Online Purchases" aria-label="Online Purchases"><span class="nav-label">Online Purchases</span></button>
           <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders" title="Orders" aria-label="Orders"><span class="nav-label">Orders</span></button>
           <button class="tab ${activeView === 'products' ? 'active' : ''}" data-view="products" title="Products" aria-label="Products"><span class="nav-label">Products</span></button>
@@ -182,7 +184,7 @@ async function renderAdmin(){
 
 
 
-        ${['projects','customers','purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
+        ${['discounts','projects','customers','purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
           <div class="toolbar">
             <input class="input" id="searchInput" placeholder="Search name, email, business, message..." value="${escapeAttr(filters.search)}">
             <select id="serviceFilter"></select>
@@ -220,6 +222,7 @@ async function renderAdmin(){
   };
   bindTopEvents();
   if (activeView === 'customers') { await renderCustomers(supabase); return; }
+  if(activeView==='discounts'){await renderSystemDiscounts(supabase);return;}
   if(activeView==='projects'){await renderSystemProjects(supabase);return;}
   if (activeView === 'purchases') { await renderPurchases(supabase); return; }
   if(["orders","products"].includes(activeView)){ renderStats(); await renderTerminal(activeView, supabase); return; }
@@ -261,6 +264,7 @@ function bindTopEvents(){
   document.getElementById('signOutBtn').addEventListener('click', () => { clearTerminal(); supabase.auth.signOut(); });
   document.getElementById('refreshBtn').addEventListener('click', () => {
     if(activeView === 'customers'){ renderCustomers(supabase); return; }
+    if(activeView==='discounts'){renderSystemDiscounts(supabase);return;}
     if(activeView==='projects'){renderSystemProjects(supabase);return;}
     if(activeView === 'purchases'){ renderPurchases(supabase); return; }
     if(['orders','products'].includes(activeView)){ renderTerminal(activeView, supabase); return; }
