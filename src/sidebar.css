@@ -71,3 +71,16 @@ body .topbar {background:white!important;box-shadow:none!important;border-color:
 }
 
 .customer-list {display:grid;gap:12px}.customer-list summary {cursor:pointer;font-weight:600}.customer-list details[open] summary {margin-bottom:12px}.customer-order {margin-top:14px;padding-top:12px;border-top:1px solid #dce3ea}.customer-order p {margin:4px 0}
+.admin-side .side-control {display:flex;align-items:center;gap:12px;min-height:42px;padding:10px 12px;border:0;border-radius:10px;background:#14263b;font-size:.88rem;font-weight:600}
+.admin-side .side-control:hover {background:#213954}
+.admin-side .side-links {flex:1;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#425570 transparent}
+.admin-side .tab svg {flex:none}
+.admin-side .tab {font-size:.88rem}
+.project-pager {display:flex;align-items:center;justify-content:flex-end;gap:16px;margin:20px 0}
+@media(min-width:761px){
+ .admin-shell.compact {grid-template-columns:72px minmax(0,1fr)}
+ .admin-shell.compact .admin-side {visibility:visible;padding:16px 8px}
+ .admin-shell.compact .side-open {display:none}
+ .compact .side-brand img {width:44px;height:48px}
+ .compact .admin-side :is(.tab,.side-control) {justify-content:center;padding:10px 0}
+}

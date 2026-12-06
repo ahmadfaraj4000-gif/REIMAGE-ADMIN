@@ -1,3 +1,8 @@
+import {createElement,Users,PanelsTopLeft,TicketPercent,ShoppingBag,Receipt,Package,List,CalendarDays,MessagesSquare,Contact,Mail,Video,FileText,QrCode,Compass,PanelLeftClose,PanelLeftOpen,LogOut,Menu} from 'lucide';
+const navIcons={customers:Users,projects:PanelsTopLeft,discounts:TicketPercent,purchases:ShoppingBag,orders:Receipt,products:Package,list:List,calendar:CalendarDays,messages:MessagesSquare,sales:Contact,crm:Mail,video:Video,invoice:FileText,qr:QrCode,marketplace:Compass};
+function navIcon(icon){
+  const svg=createElement(icon);svg.setAttribute('aria-hidden','true');svg.setAttribute('width','19');svg.setAttribute('height','19');return svg;
+}
 import {renderSystemDiscounts} from './system-discounts.js';
 import {renderSystemProjects} from './system-projects.js';
 import { renderSystemFeature } from './system-feature.js';
@@ -166,7 +171,7 @@ async function renderAdmin(){
           <button class="tab ${activeView === 'qr' ? 'active' : ''}" data-view="qr" title="QR Codes" aria-label="QR Codes"><span class="nav-label">QR Codes</span></button>
           <button class="tab ${activeView === 'marketplace' ? 'active' : ''}" data-view="marketplace" title="Discover listings" aria-label="Discover listings"><span class="nav-label">Discover listings</span></button>
         </nav>
-        <button class="side-control side-logout" id="signOutBtn">Log out</button>
+        <button class="side-control side-logout" id="signOutBtn" aria-label="Log out" title="Log out"><span class="nav-label">Log out</span></button>
       </aside>
       <header class="topbar">
         <div class="brand"><button class="side-open" id="navOpen" aria-controls="sideLinks">Menu</button><span>Admin Portal</span>
@@ -199,11 +204,21 @@ async function renderAdmin(){
 
   const shell = app.querySelector('.admin-shell');
   const toggle = document.getElementById('navToggle');
+  for(const tab of shell.querySelectorAll('.side-links [data-view]')){
+    tab.prepend(navIcon(navIcons[tab.dataset.view]));
+    if(tab.classList.contains('active'))tab.setAttribute('aria-current','page');
+  }
+  shell.querySelector('#signOutBtn').prepend(navIcon(LogOut));
+  shell.querySelector('#navOpen').replaceChildren(navIcon(Menu));
+  shell.querySelector('#navOpen').setAttribute('aria-label','Open navigation');
   const mobile = mobileNavigation;
   function syncNav() {
     const expanded = mobile.matches ? shell.classList.contains('drawer-open') : localStorage.getItem('admin-nav') !== 'compact';
     shell.classList.toggle('compact', !mobile.matches && !expanded);
-    toggle.textContent = mobile.matches ? 'Close menu' : 'Collapse';
+    const label=mobile.matches?'Close menu':expanded?'Collapse sidebar':'Expand sidebar';
+    toggle.setAttribute('aria-label',label);toggle.title=label;
+    const caption=document.createElement('span');caption.className='nav-label';caption.textContent=mobile.matches?'Close menu':'Collapse';
+    toggle.replaceChildren(navIcon(expanded?PanelLeftClose:PanelLeftOpen),caption);
     toggle.setAttribute('aria-expanded', String(expanded));
     document.getElementById('navOpen').setAttribute('aria-expanded', String(expanded));
   }
@@ -215,7 +230,7 @@ async function renderAdmin(){
   };
   const opener = document.getElementById('navOpen');
   opener.onclick = () => { toggle.onclick(); toggle.focus(); };
-  toggle.addEventListener('click', () => opener.focus());
+  toggle.addEventListener('click', () => {if(mobile.matches && !shell.classList.contains('drawer-open'))opener.focus();});
   mobile.onchange = () => { if (shell.isConnected) syncNav(); else mobile.onchange = null; };
   shell.onkeydown = event => {
     if(event.key === 'Escape' && shell.classList.contains('drawer-open')) { shell.classList.remove('drawer-open'); syncNav(); opener.focus(); }
