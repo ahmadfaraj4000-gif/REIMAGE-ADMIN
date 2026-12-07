@@ -1,7 +1,20 @@
-export async function renderStaffAccess(root, request) {
+async function clientDirectory(db, table, columns, key) {
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    let query = db.from(table).select(columns).order(key);
+    if (table !== 'crm_clients') query = query.not('customer_id', 'is', null);
+    const {data, error} = await query.range(offset, offset + 499);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 500) return rows;
+  }
+}
+
+export async function renderStaffAccess(root, request, db) {
   root.innerHTML = `<h2>Terminal staff</h2>
     <form class="panel" id="terminal-invite">
       <label>Business <select name="business" required></select></label>
+      <p id="directory-status" role="status"></p>
       <label id="new-business-field" hidden>Business name <input class="input" name="businessName" minlength="2" maxlength="100" placeholder="e.g. Lunchbox"></label>
       <label>Staff email <input class="input" type="email" name="email" required></label>
       <label>Role <select name="role"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="owner">Owner</option></select></label>
@@ -17,9 +30,37 @@ export async function renderStaffAccess(root, request) {
   const newBusiness = '+new';
   const nameField = form.querySelector('#new-business-field');
   const nameInput = form.elements.businessName;
-  business.replaceChildren(new Option('Choose a business', ''), new Option('Add a new business…', newBusiness), ...tenants.map(t => new Option(t.name, t.id)));
+  const terminalGroup = document.createElement('optgroup');
+  terminalGroup.label = 'Existing Terminal businesses';
+  terminalGroup.append(...tenants.map(t => new Option(t.name, t.id)));
+  const clientGroup = document.createElement('optgroup');
+  clientGroup.label = 'Existing portal clients';
+  const clients = new Map();
+  business.replaceChildren(new Option('Choose a business', ''), clientGroup, terminalGroup, new Option('Add a new business…', newBusiness));
+  const directoryStatus = form.querySelector('#directory-status');
+  directoryStatus.textContent = 'Loading portal clients…';
+  const results = await Promise.allSettled([
+    clientDirectory(db, 'crm_clients', 'business_name,email', 'crm_id'),
+    clientDirectory(db, 'store_orders', 'business_name,buyer_name,email', 'id'),
+    clientDirectory(db, 'start_requests', 'business_name,first_name,last_name,email', 'id')
+  ]);
+  const contacts = new Map();
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue;
+    for (const row of result.value) {
+      const address = (row.email || '').trim();
+      const name = (row.business_name || row.buyer_name || [row.first_name,row.last_name].filter(Boolean).join(' ') || address).trim();
+      if (name) contacts.set(JSON.stringify([name.toLowerCase(),address.toLowerCase()]), {name,address});
+    }
+  }
+  for (const contact of [...contacts.values()].sort((a,b) => a.name.localeCompare(b.name))) {
+    const key = '+client-' + clients.size;
+    clients.set(key, contact);
+    clientGroup.append(new Option([contact.name,contact.address].filter(Boolean).join(' · '), key));
+  }
+  directoryStatus.textContent = results.some(r => r.status === 'rejected') ? 'Some client records could not be loaded. Refresh to try again.' : '';
   function updateLocations() {
-    const creating = business.value === newBusiness;
+    const creating = business.value === newBusiness || clients.has(business.value);
     nameField.hidden = !creating;
     nameInput.required = creating;
     const selected = tenants.find(t => t.id === business.value);
@@ -32,7 +73,7 @@ export async function renderStaffAccess(root, request) {
   async function loadDevices() {
     const id = business.value;
     devices.replaceChildren();
-    if (!id || id === newBusiness) return;
+    if (!id || id === newBusiness || clients.has(id)) return;
     const endpoint = '/v1/admin/tenants/' + encodeURIComponent(id) + '/devices';
     try {
       const rows = await request(endpoint);
@@ -68,13 +109,19 @@ export async function renderStaffAccess(root, request) {
       if (id === business.value) devices.textContent = error.message;
     }
   }
-  business.onchange = () => { updateLocations(); void loadDevices(); };
+  business.onchange = () => {
+    const contact = clients.get(business.value);
+    nameInput.value = contact?.name || '';
+    email.value = contact?.address || '';
+    updateLocations();
+    void loadDevices();
+  };
   updateLocations();
-  if (!tenants.length) { business.value = newBusiness; updateLocations(); }
+  if (!tenants.length && !clients.size) { business.value = newBusiness; updateLocations(); }
   form.onsubmit = async event => {
     event.preventDefault();
     if (button.disabled || !form.reportValidity()) return;
-    const creating = business.value === newBusiness;
+    const creating = business.value === newBusiness || clients.has(business.value);
     const name = creating ? nameInput.value.trim() : business.selectedOptions[0].text;
     if (creating && name.length < 2) {
       status.textContent = 'Enter a business name of at least two characters.';
@@ -101,7 +148,7 @@ export async function renderStaffAccess(root, request) {
           adapter: {kind: 'https'}
         });
         tenants.push(saved);
-        business.add(new Option(saved.name, saved.id));
+        terminalGroup.append(new Option(saved.name, saved.id));
         business.value = saved.id;
         updateLocations();
         button.disabled = true;
