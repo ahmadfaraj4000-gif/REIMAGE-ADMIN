@@ -52,7 +52,7 @@ export async function renderTerminal(view, client){
    root.querySelector('.orders-heading').append(projects);
  }
  const body=root.querySelector('#terminal-body');
- if(!token){body.innerHTML='<p>Connect your Terminal account to access live orders and send payments to your reader.</p><button class="btn btn-primary" id="terminal-login">Connect Terminal account</button>';body.querySelector('button').onclick=()=>login(view);return;}
+ if(!token){body.innerHTML=(view==='staffAccess' ? '<h2>Terminal staff</h2><p>Connect your Terminal administrator account to invite staff to an existing or new business.</p>' : '<p>Connect your Terminal account to access live orders and send payments to your reader.</p>')+'<button class="btn btn-primary" id="terminal-login">Connect Terminal account</button>';body.querySelector('button').onclick=()=>login(view);return;}
  try{
  if(view==='terminalManagement'){
    const {mountTerminalManagement} = await import('./terminal-management.generated.js');
