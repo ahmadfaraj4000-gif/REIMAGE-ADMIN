@@ -1,6 +1,6 @@
 import {confirmProjectAction,showPortalNotice} from './project-confirm.js';
 import {createElement,Wrench,Users,PanelsTopLeft,TicketPercent,ShoppingBag,Receipt,Package,List,CalendarDays,MessagesSquare,Contact,Mail,Video,FileText,QrCode,Compass,PanelLeftClose,PanelLeftOpen,LogOut,Menu} from 'lucide';
-const navIcons={maintenance:Wrench,customers:Users,projects:PanelsTopLeft,discounts:TicketPercent,purchases:ShoppingBag,orders:Receipt,products:Package,list:List,calendar:CalendarDays,messages:MessagesSquare,sales:Contact,crm:Mail,video:Video,invoice:FileText,qr:QrCode,marketplace:Compass};
+const navIcons={staffAccess:Users,maintenance:Wrench,customers:Users,projects:PanelsTopLeft,discounts:TicketPercent,purchases:ShoppingBag,orders:Receipt,products:Package,list:List,calendar:CalendarDays,messages:MessagesSquare,sales:Contact,crm:Mail,video:Video,invoice:FileText,qr:QrCode,marketplace:Compass};
 function navIcon(icon){
   const svg=createElement(icon);svg.setAttribute('aria-hidden','true');svg.setAttribute('width','19');svg.setAttribute('height','19');return svg;
 }
@@ -153,7 +153,7 @@ const mobileNavigation = window.matchMedia('(max-width: 900px)');
 
 async function renderAdmin(){
   app.innerHTML = `
-    <div class="admin-shell ${['orders','products'].includes(activeView) ? 'terminal-workspace' : ''}">
+    <div class="admin-shell ${['orders','products','staffAccess'].includes(activeView) ? 'terminal-workspace' : ''}">
       <aside class="admin-side">
         <div class="side-brand"><img src="/logo.png" alt="Reimage"></div>
         <button type="button" class="side-control" id="navToggle" aria-controls="sideLinks">Collapse</button>
@@ -165,6 +165,7 @@ async function renderAdmin(){
           <button class="tab ${activeView === 'purchases' ? 'active' : ''}" data-view="purchases" title="Online Purchases" aria-label="Online Purchases"><span class="nav-label">Online Purchases</span></button>
           <button class="tab ${activeView === 'orders' ? 'active' : ''}" data-view="orders" title="Orders" aria-label="Orders"><span class="nav-label">Orders</span></button>
           <button class="tab ${activeView === 'products' ? 'active' : ''}" data-view="products" title="Products" aria-label="Products"><span class="nav-label">Products</span></button>
+          <button class="tab ${activeView === 'staffAccess' ? 'active' : ''}" data-view="staffAccess" title="Terminal staff" aria-label="Terminal staff"><span class="nav-label">Terminal staff</span></button>
           <button class="tab ${activeView === 'list' ? 'active' : ''}" data-view="list" title="List View" aria-label="List View"><span class="nav-label">List View</span></button>
           <button class="tab ${activeView === 'calendar' ? 'active' : ''}" data-view="calendar" title="Calendar View" aria-label="Calendar View"><span class="nav-label">Calendar View</span></button>
           <button class="tab ${activeView === 'messages' ? 'active' : ''}" data-view="messages" title="Messages" aria-label="Messages"><span class="nav-label">Messages</span></button>
@@ -190,11 +191,11 @@ async function renderAdmin(){
       </header>
 
       <main class="main">
-        <div id="stats" ${['products','orders'].includes(activeView) ? 'hidden' : ''}></div>
+        <div id="stats" ${['products','orders','staffAccess'].includes(activeView) ? 'hidden' : ''}></div>
 
 
 
-        ${['maintenance','discounts','projects','customers','purchases','orders','products','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
+        ${['maintenance','discounts','projects','customers','purchases','orders','products','staffAccess','invoice','qr','sales','crm','video','marketplace'].includes(activeView) ? '' : `
           <div class="toolbar">
             <input class="input" id="searchInput" placeholder="Search name, email, business, message..." value="${escapeAttr(filters.search)}">
             <select id="serviceFilter"></select>
@@ -256,7 +257,7 @@ async function renderAdmin(){
   if(activeView==='maintenance'){await renderMaintenance(supabase);return;}
   if(activeView==='projects'){await renderSystemProjects(supabase);return;}
   if (activeView === 'purchases') { await renderPurchases(supabase); return; }
-  if(["orders","products"].includes(activeView)){ renderStats(); await renderTerminal(activeView, supabase); return; }
+  if(["orders","products","staffAccess"].includes(activeView)){ renderStats(); await renderTerminal(activeView, supabase); return; }
 
   if(activeView === 'invoice'){
     renderStats();
@@ -299,7 +300,7 @@ function bindTopEvents(){
     if(activeView==='maintenance'){renderMaintenance(supabase);return;}
     if(activeView==='projects'){const current=document.querySelector('#contentArea [data-project-page]');renderSystemProjects(supabase,Number(current?.dataset.projectPage)||0,current?.dataset.archive==='true');return;}
     if(activeView === 'purchases'){ renderPurchases(supabase); return; }
-    if(['orders','products'].includes(activeView)){ renderTerminal(activeView, supabase); return; }
+    if(['orders','products','staffAccess'].includes(activeView)){ renderTerminal(activeView, supabase); return; }
     if(activeView === 'invoice'){
       renderInvoiceView();
     } else if(activeView === 'qr'){
