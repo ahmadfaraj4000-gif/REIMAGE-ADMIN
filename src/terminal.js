@@ -54,6 +54,14 @@ export async function renderTerminal(view, client){
  const body=root.querySelector('#terminal-body');
  if(!token){body.innerHTML='<p>Connect your Terminal account to access live orders and send payments to your reader.</p><button class="btn btn-primary" id="terminal-login">Connect Terminal account</button>';body.querySelector('button').onclick=()=>login(view);return;}
  try{
+ if(view==='terminalManagement'){
+   const {mountTerminalManagement} = await import('./terminal-management.generated.js');
+   if (!body.isConnected) return;
+   const stop = mountTerminalManagement(body,request);
+   const observer = new MutationObserver(() => { if (!body.isConnected) { observer.disconnect(); stop(); } });
+   observer.observe(document.body,{subtree:true,childList:true});
+   return;
+ }
  if(view==='staffAccess'){await renderStaffAccess(body,request);return;}
  if(view==='orders'){
  const rows=(await request(`/v1/admin/tenants/${tenant}/payments`)).filter(p=>p.state==='SUCCEEDED').sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
