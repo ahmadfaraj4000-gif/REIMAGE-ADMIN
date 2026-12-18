@@ -6,7 +6,7 @@ function add(parent, tag, text) {
 }
 
 export function addFullScaleBrief(parent, db, order) {
-  if (order.offer !== 'full-scale') return;
+  if (!['growth-foundation', 'full-scale'].includes(order.offer)) return;
   const brief = add(parent, 'details');
   brief.className = 'full-scale-brief';
   add(brief, 'summary', 'Business, filming & marketing details');
