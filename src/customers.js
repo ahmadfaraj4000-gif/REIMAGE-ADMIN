@@ -1,3 +1,4 @@
+import {addFullScaleBrief} from './full-scale-brief.js';
 import {pageNavigation} from './pagination.js';
 export const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 export const date = value => new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'America/New_York'}).format(new Date(value));
@@ -49,6 +50,7 @@ export async function renderCustomers(db){
         const contact=[o.business_name,o.contact_phone,Object.values(o.shipping?.address||{}).filter(Boolean).join(', ')].filter(Boolean);
         if(contact.length)append(row,'p',contact.join(' · '));
         if(o.contract_ends_at)append(row,'p','Contract ends '+date(o.contract_ends_at));
+        addFullScaleBrief(row,db,o);
       }
       list.append(detail);
     }

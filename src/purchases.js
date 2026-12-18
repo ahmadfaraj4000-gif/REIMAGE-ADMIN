@@ -1,3 +1,4 @@
+import {addFullScaleBrief} from './full-scale-brief.js';
 import {pageNavigation} from './pagination.js';
 import { date, money, marketing, listingStatus } from './customers.js';
 export async function renderPurchases(db,page=0) {
@@ -29,6 +30,7 @@ export async function renderPurchases(db,page=0) {
       const link=document.createElement('a');link.href='/?view=projects';link.textContent='Open system projects';form.append(link);body.append(form);continue;
     }
     if(marketing(order)){
+      addFullScaleBrief(form,db,order);
       if(order.contract_ends_at) receipt.textContent+=' · Contract ends '+date(order.contract_ends_at);
       form.querySelectorAll('ol,label,button,[role=status]').forEach(el=>el.remove());
       body.append(form);

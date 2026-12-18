@@ -2047,3 +2047,14 @@ tr:hover,tr.active,.sales-row:hover,.sales-row.active,.message-thread-row:hover,
 .pos-buyer{border:1px solid #d2dde6;border-radius:10px;margin:14px 0;padding:12px}
 .pos-buyer label{display:block;margin:8px 0}
 .pos-buyer input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #aebcc7;border-radius:6px}
+
+.full-scale-brief{margin-top:1rem;overflow-wrap:anywhere}
+.full-scale-brief summary{cursor:pointer;padding:.8rem 0;color:var(--navy,#123e71);font-weight:650}
+.full-scale-brief details{border-top:1px solid #dce4ed}
+.full-scale-brief dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem;margin:.4rem 0 1.2rem}
+.full-scale-brief dt{font-size:.85rem;color:#526778;font-weight:600}
+.full-scale-brief dd{margin:.25rem 0 0;line-height:1.5;white-space:pre-wrap}
+.full-scale-brief summary{display:flex;justify-content:space-between;align-items:center;list-style:none;gap:1rem}
+.full-scale-brief summary::-webkit-details-marker{display:none}
+.full-scale-brief summary::after{content:'+';font:400 22px/1 system-ui}
+.full-scale-brief[open]>summary::after,.full-scale-brief details[open]>summary::after{content:'−'}
