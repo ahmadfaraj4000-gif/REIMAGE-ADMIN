@@ -18,6 +18,11 @@ export function addFullScaleBrief(parent, db, order) {
     loaded = true;
     body.textContent = 'Loading details…';
     const { data, error } = await db.rpc('full_scale_brief', { order_key: order.id });
+    if (error?.code === 'PGRST202') {
+      body.textContent = 'Intake storage is not available yet.';
+      loaded = false;
+      return;
+    }
     if (error) {
       body.textContent = 'Unable to load details. Close and reopen to retry.';
       loaded = false;
